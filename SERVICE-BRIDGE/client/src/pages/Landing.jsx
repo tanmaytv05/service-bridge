@@ -84,14 +84,45 @@ export default function Landing() {
   const inr = (paise = 0) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
   const activeSteps = user?.role === 'professional' ? proSteps : customerSteps;
 
+  const isAdmin = user?.role === 'admin';
+  const isDistrictManager = user?.role === 'district_manager';
+  const isOps = isAdmin || isDistrictManager;
+  const heroTitle = isDistrictManager
+    ? t('districtManagerConsole')
+    : isAdmin
+      ? t('adminConsole')
+      : user?.role === 'professional'
+        ? t('heroTitlePro')
+        : t('heroTitleCustomer');
+  const heroSub = isDistrictManager
+    ? t('districtManagerSub')
+    : isAdmin
+      ? t('adminConsoleSub')
+      : user?.role === 'professional'
+        ? t('heroSubPro')
+        : t('heroSubCustomer');
+  const opsLinks = isAdmin
+    ? [
+        ['/admin', t('proManagement')],
+        ['/admin/categories', t('serviceCategories')],
+        ['/admin/video', t('interviewTitle')],
+        ['/admin/payments', t('paymentsPayouts')],
+        ['/admin/analytics', t('analytics')],
+      ]
+    : [
+        ['/admin', t('proManagement')],
+        ['/admin/video', t('interviewTitle')],
+        ['/admin/complaints', t('complaints')],
+      ];
+
   return (
     <main>
       <section className="hero wrap">
         <div className="hero-grid">
           <div>
-            <span className="pill">{user ? (liveDistrict || user.city || t('cities')) : t('cities')}</span>
-            <h1>{user?.role === 'professional' ? t('heroTitlePro') : t('heroTitleCustomer')}</h1>
-            <p>{user?.role === 'professional' ? t('heroSubPro') : t('heroSubCustomer')}</p>
+            <span className="pill">{user ? (isDistrictManager ? (user.managedDistrict || liveDistrict || user.city || t('cities')) : (liveDistrict || user.city || t('cities'))) : t('cities')}</span>
+            <h1>{heroTitle}</h1>
+            <p>{heroSub}</p>
             {user ? (
               <div className="row">
                 <Link to="/dashboard" className="btn">{t('goToDashboard')}</Link>
@@ -115,17 +146,11 @@ export default function Landing() {
             </div>
           </div>
 
-          <aside className="hero-panel" aria-label={user?.role === 'admin' ? t('adminConsole') : t('howItWorks')}>
-            {user?.role === 'admin' ? (
+          <aside className="hero-panel" aria-label={isDistrictManager ? t('districtManagerConsole') : isAdmin ? t('adminConsole') : t('howItWorks')}>
+            {isOps ? (
               <>
-                <h3>{t('adminConsole')}</h3>
-                {[
-                  ['/admin', t('proManagement')],
-                  ['/admin/categories', t('serviceCategories')],
-                  ['/admin/video', t('interviewTitle')],
-                  ['/admin/payments', t('paymentsPayouts')],
-                  ['/admin/analytics', t('analytics')],
-                ].map(([to, label], idx) => (
+                <h3>{isDistrictManager ? t('districtManagerConsole') : t('adminConsole')}</h3>
+                {opsLinks.map(([to, label], idx) => (
                   <Link
                     key={to}
                     to={to}
@@ -217,7 +242,7 @@ export default function Landing() {
         </section>
       )}
 
-      {user?.role !== 'admin' && (
+      {!isOps && (
         <section className="band">
           <div className="wrap">
             <h2>{user?.role === 'professional' ? t('yourWorkflow') : t('howItWorks')}</h2>
