@@ -30,3 +30,8 @@ export async function showOtpPopup(otp, label = 'Enter OTP') {
     new Notification('ServiceBridge OTP', opts);
   } catch {}
 }
+
+export function showAlertPopup(body, title = 'ServiceBridge Alert', isError = true) {
+  if (!body) return;
+  window.dispatchEvent(new CustomEvent('sb-otp-toast', { detail: { title, body, isError } }));
+}

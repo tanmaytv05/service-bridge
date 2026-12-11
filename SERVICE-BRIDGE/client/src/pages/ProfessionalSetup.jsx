@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { compressImage } from '../utils/compressImage.js';
+import { showAlertPopup } from '../utils/otpPopup.js';
 import ProfessionalLocation from './ProfessionalLocation.jsx';
 import VideoVerificationCard from './VideoVerificationCard.jsx';
 import '../phase2.css';
@@ -178,7 +179,11 @@ export default function ProfessionalSetup() {
       setAadhaarConsent(false);
       await load();
       setMsg({ type: 'ok', text: 'Aadhaar checksum passed and the check was sent to the admin. The full number was not saved.' });
-    } catch (e) { setMsg({ type: 'error', text: errorText(e) }); }
+    } catch (e) {
+      const text = errorText(e);
+      setMsg({ type: 'error', text });
+      showAlertPopup(text, 'Aadhaar Check');
+    }
   }
 
   if (!data) return <p className="center">Loading…</p>;

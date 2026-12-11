@@ -62,8 +62,8 @@ function OtpToast() {
         margin: '0 auto',
         zIndex: 200,
         padding: '12px 14px',
-        borderLeft: '4px solid var(--g)',
-        background: '#105b49',
+        borderLeft: `4px solid ${toast.isError ? '#f97066' : 'var(--g)'}`,
+        background: toast.isError ? '#912018' : '#105b49',
         color: '#fff',
         boxShadow: '0 14px 36px rgba(16, 42, 35, 0.28)',
         display: 'flex',
@@ -74,7 +74,7 @@ function OtpToast() {
       }}
     >
       <div>
-        <small style={{ color: '#f7c86b', fontWeight: 700, display: 'block' }}>{toast.title}</small>
+        <small style={{ color: toast.isError ? '#fecaca' : '#f7c86b', fontWeight: 700, display: 'block' }}>{toast.title}</small>
         <strong style={{ fontSize: 16, letterSpacing: 0.4, color: '#fff' }}>{toast.body}</strong>
       </div>
       <button
