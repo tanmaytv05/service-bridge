@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { errorText } from '../api.js';
+import { CITIES } from '../cities.js';
+import { getBrowserDistrict } from '../utils/districtLocation.js';
 import Brand from '../Brand.jsx';
 
 export default function Register() {
@@ -15,7 +17,30 @@ export default function Register() {
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [locBusy, setLocBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  useEffect(() => {
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' })
+        .then((p) => {
+          if (p.state === 'granted') {
+            getBrowserDistrict().then((d) => {
+              if (d) setForm((prev) => ({ ...prev, city: d }));
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  async function detectDistrict() {
+    setLocBusy(true);
+    const d = await getBrowserDistrict();
+    if (d) setForm((prev) => ({ ...prev, city: d }));
+    else setError('Could not detect district automatically. Enter or pick your city.');
+    setLocBusy(false);
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -57,10 +82,23 @@ export default function Register() {
         <label>{t('emailAddress')}<input type="email" value={form.email} onChange={set('email')} autoComplete="email" required /></label>
         <label>{t('mobileNumber')}<input inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number starting with 6-9" placeholder="10-digit mobile starting with 6-9" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} autoComplete="tel" required /></label>
         <label>{t('city')}
-          <select value={form.city} onChange={set('city')}>
-            <option>Shivamogga</option>
-            <option>Bengaluru</option>
-          </select>
+          <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <input
+              list="sb-city-list"
+              value={form.city}
+              onChange={set('city')}
+              minLength={2}
+              maxLength={60}
+              required
+              style={{ flex: 1 }}
+            />
+            <button type="button" className="btn ghost" disabled={locBusy} onClick={detectDistrict} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+              {locBusy ? t('searching') : t('useMyLocation')}
+            </button>
+          </div>
+          <datalist id="sb-city-list">
+            {Object.keys(CITIES).map((c) => <option key={c} value={c} />)}
+          </datalist>
         </label>
         {form.role === 'customer' && <label>{t('referFriend')} (optional)<input value={form.referralCode} onChange={set('referralCode')} autoCapitalize="characters" maxLength={16} placeholder="Code" /></label>}
         <label>{t('password')}<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required /></label>

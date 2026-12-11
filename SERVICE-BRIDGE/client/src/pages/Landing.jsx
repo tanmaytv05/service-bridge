@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { api } from '../api.js';
+import { getBrowserDistrict } from '../utils/districtLocation.js';
 
 const services = [
   { key: 'plumbing', slug: 'plumbing', icon: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z' },
@@ -19,6 +20,31 @@ export default function Landing() {
   const { user } = useAuth();
   const { t } = useLang();
   const [proStats, setProStats] = useState(null);
+  const [liveDistrict, setLiveDistrict] = useState('');
+
+  useEffect(() => {
+    if (!user) {
+      setLiveDistrict('');
+      return;
+    }
+    let active = true;
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' })
+        .then((p) => {
+          if (p.state === 'granted' || p.state === 'prompt') {
+            getBrowserDistrict().then((d) => {
+              if (active && d) setLiveDistrict(d);
+            });
+          }
+        })
+        .catch(() => {});
+    } else {
+      getBrowserDistrict().then((d) => {
+        if (active && d) setLiveDistrict(d);
+      });
+    }
+    return () => { active = false; };
+  }, [user]);
 
   const customerSteps = [
     [t('cStep1T'), t('cStep1D')],
@@ -63,7 +89,7 @@ export default function Landing() {
       <section className="hero wrap">
         <div className="hero-grid">
           <div>
-            <span className="pill">{t('cities')}</span>
+            <span className="pill">{user ? (liveDistrict || user.city || t('cities')) : t('cities')}</span>
             <h1>{user?.role === 'professional' ? t('heroTitlePro') : t('heroTitleCustomer')}</h1>
             <p>{user?.role === 'professional' ? t('heroSubPro') : t('heroSubCustomer')}</p>
             {user ? (
