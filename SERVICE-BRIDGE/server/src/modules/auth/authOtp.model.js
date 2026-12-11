@@ -4,7 +4,7 @@ const authOtpSchema = new mongoose.Schema(
   {
     target: { type: String, required: true, index: true }, // email (lowercased) or 10-digit phone
     channel: { type: String, enum: ['sms', 'email'], required: true },
-    purpose: { type: String, enum: ['login'], default: 'login', required: true },
+    purpose: { type: String, enum: ['login', 'reset'], default: 'login', required: true },
     otpHash: { type: String, required: true },
     attempts: { type: Number, default: 0 },
     maxAttempts: { type: Number, default: 5 },

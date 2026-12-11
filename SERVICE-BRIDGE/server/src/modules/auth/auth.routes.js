@@ -38,6 +38,14 @@ const emailOtpVerifySchema = z.object({
   email: z.string().trim().email().max(254),
   otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
 });
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+const resetPasswordSchema = z.object({
+  email: z.string().trim().email().max(254),
+  otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+  newPassword: z.string().min(8).max(72).regex(/[A-Za-z]/, 'Include a letter').regex(/\d/, 'Include a number').refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes'),
+});
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
@@ -196,6 +204,63 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
   const token = setSession(res, user);
   res.json({ success: true, data: { user: publicUser(user), token } });
+}));
+
+router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), asyncHandler(async (req, res) => {
+  const email = req.body.email.toLowerCase();
+  const user = await User.findOne({ email });
+  if (!user) throw new ApiError(404, 'The entered email does not exist');
+  if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  if (env.nodeEnv === 'production' && !emailEnabled() && !env.demoOtpEcho) {
+    throw new ApiError(503, 'Email OTP delivery is not configured. Add SMTP credentials or enable DEMO_OTP_ECHO.');
+  }
+
+  const latest = await AuthOtp.findOne({ target: email, channel: 'email', purpose: 'reset' }).sort({ createdAt: -1 });
+  if (latest && Date.now() - latest.createdAt.getTime() < OTP_COOLDOWN_MS) {
+    throw new ApiError(429, 'Please wait a minute before requesting another reset OTP');
+  }
+
+  await AuthOtp.updateMany({ target: email, channel: 'email', purpose: 'reset', usedAt: null, invalidatedAt: null }, { invalidatedAt: new Date() });
+  const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  await AuthOtp.create({ target: email, channel: 'email', purpose: 'reset', otpHash: hashAuthOtp('reset', email, otp), expiresAt: new Date(Date.now() + OTP_TTL_MS) });
+
+  if (emailEnabled()) {
+    await sendEmailOtp({ to: email, name: user.name, otp });
+    res.set('Cache-Control', 'no-store');
+    if (env.demoOtpEcho || env.nodeEnv !== 'production') {
+      return res.json({ success: true, data: { delivery: 'email+echo', devOtp: otp, expiresInMinutes: 5 } });
+    }
+    return res.json({ success: true, data: { delivery: 'email', expiresInMinutes: 5 } });
+  }
+  console.log(`[DEV RESET OTP] ${email}: ${otp}`);
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: { delivery: env.nodeEnv === 'production' ? 'demo-only' : 'dev-console', devOtp: otp, expiresInMinutes: 5 } });
+}));
+
+router.post('/reset-password', authLimiter, validate(resetPasswordSchema), asyncHandler(async (req, res) => {
+  const email = req.body.email.toLowerCase();
+  const rec = await AuthOtp.findOne({ target: email, channel: 'email', purpose: 'reset', usedAt: null, invalidatedAt: null }).sort({ createdAt: -1 });
+  if (!rec) throw new ApiError(400, 'No active reset OTP. Request a new code.');
+  if (rec.expiresAt.getTime() < Date.now()) throw new ApiError(400, 'Reset OTP expired. Request a new code.');
+
+  const t = await AuthOtp.findOneAndUpdate(
+    { _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
+  if (!t) throw new ApiError(429, 'Too many wrong attempts. Request a new OTP.');
+  if (!safeEqual(hashAuthOtp('reset', email, req.body.otp), t.otpHash)) {
+    throw new ApiError(400, `Incorrect OTP. ${t.maxAttempts - t.attempts} attempt(s) left.`);
+  }
+
+  const consumed = await AuthOtp.findOneAndUpdate({ _id: t._id, usedAt: null }, { usedAt: new Date() });
+  if (!consumed) throw new ApiError(409, 'This OTP was already used');
+
+  const user = await User.findOne({ email });
+  if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  user.password = req.body.newPassword;
+  await user.save();
+  res.json({ success: true, message: 'Password reset successful. You can now log in with your new password.' });
 }));
 
 router.get('/me', protect, (req, res) => res.json({ success: true, data: { user: publicUser(req.user) } }));

@@ -425,6 +425,12 @@ const DICT = {
     removePhoto: 'Remove photo',
     clearAll: 'Clear all',
     tapToZoom: 'Click image to view full resolution',
+    forgotPassword: 'Forgot password?',
+    forgotPasswordSub: 'Enter your registered email to receive a 6-digit reset OTP.',
+    sendResetOtp: 'Send reset OTP',
+    newPassword: 'New password',
+    resetPassword: 'Reset password',
+    backToLogin: 'Back to log in',
   },
   kn: {
     // Nav & Sidebar
@@ -848,6 +854,12 @@ const DICT = {
     removePhoto: 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ',
     clearAll: 'ಎಲ್ಲವನ್ನು ತೆರವುಗೊಳಿಸಿ',
     tapToZoom: 'ಪೂರ್ಣ ಚಿತ್ರವನ್ನು ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ',
+    forgotPassword: 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?',
+    forgotPasswordSub: '6-ಅಂಕಿಯ ರೀಸೆಟ್ OTP ಪಡೆಯಲು ನಿಮ್ಮ ನೋಂದಾಯಿತ ಇಮೇಲ್ ನಮೂದಿಸಿ.',
+    sendResetOtp: 'ರೀಸೆಟ್ OTP ಕಳುಹಿಸಿ',
+    newPassword: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್',
+    resetPassword: 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ',
+    backToLogin: 'ಲಾಗ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ',
   },
   hi: {
     // Nav & Sidebar
@@ -1271,6 +1283,12 @@ const DICT = {
     removePhoto: 'फ़ोटो हटाएं',
     clearAll: 'सभी साफ़ करें',
     tapToZoom: 'पूरा स्पष्ट फ़ोटो देखने के लिए क्लिक करें',
+    forgotPassword: 'पासवर्ड भूल गए?',
+    forgotPasswordSub: '6-अंकीय रीसेट OTP पाने के लिए अपना पंजीकृत ईमेल दर्ज करें।',
+    sendResetOtp: 'रीसेट OTP भेजें',
+    newPassword: 'नया पासवर्ड',
+    resetPassword: 'पासवर्ड रीसेट करें',
+    backToLogin: 'लॉग इन पर वापस जाएं',
   },
 };
 

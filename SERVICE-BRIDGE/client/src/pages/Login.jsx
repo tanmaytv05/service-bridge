@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
-import { errorText } from '../api.js';
+import { api, errorText } from '../api.js';
 import Brand from '../Brand.jsx';
 
 export default function Login() {
@@ -13,6 +13,9 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
   const [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,6 +28,7 @@ export default function Login() {
   function onIdentifierChange(e) {
     setIdentifier(e.target.value);
     setOtpSent(false);
+    setResetOtpSent(false);
     setOtp('');
     setInfo('');
     setError('');
@@ -34,6 +38,37 @@ export default function Login() {
     e.preventDefault();
     setError('');
     setInfo('');
+
+    if (resetMode) {
+      if (!isValidEmail) {
+        setError('Enter a valid email address.');
+        return;
+      }
+      setBusy(true);
+      try {
+        if (!resetOtpSent) {
+          const r = await api.post('/auth/forgot-password', { email: trimmed });
+          const d = r.data.data;
+          setResetOtpSent(true);
+          if (d.delivery === 'email') setInfo('Reset OTP sent to your email address.');
+          else if (d.delivery === 'email+echo') setInfo(`Reset OTP sent to your email (In-app OTP: ${d.devOtp})`);
+          else setInfo(`Dev/Demo Reset OTP: ${d.devOtp}`);
+        } else {
+          const r = await api.post('/auth/reset-password', { email: trimmed, otp, newPassword });
+          setResetMode(false);
+          setResetOtpSent(false);
+          setOtp('');
+          setNewPassword('');
+          setPassword('');
+          setInfo(r.data.message || 'Password updated. You can now log in.');
+        }
+      } catch (err) {
+        setError(errorText(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     if (isPhoneInput) {
       if (!isValidPhone) {
@@ -97,32 +132,49 @@ export default function Login() {
       <form className="card auth-form" onSubmit={handleSubmit}>
         <div className="auth-heading">
           <span className="eyebrow">ServiceBridge</span>
-          <h2>{t('login')}</h2>
-          <p>{t('loginSub')}</p>
+          <h2>{resetMode ? t('resetPassword') : t('login')}</h2>
+          <p>{resetMode ? t('forgotPasswordSub') : t('loginSub')}</p>
         </div>
-        <label>{t('emailOrMobile')}
+        <label>{resetMode ? t('emailAddress') : t('emailOrMobile')}
           <input
-            type="text"
+            type={resetMode ? 'email' : 'text'}
             value={identifier}
             onChange={onIdentifierChange}
-            placeholder="you@example.com or 10-digit mobile"
+            placeholder={resetMode ? 'you@example.com' : 'you@example.com or 10-digit mobile'}
             autoComplete="username"
             required
           />
         </label>
-        {!isPhoneInput && !otpSent && (
-          <label>{t('password')}
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+        {!resetMode && !isPhoneInput && !otpSent && (
+          <>
+            <label>{t('password')}
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <div style={{ textAlign: 'right', marginTop: -6 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(true);
+                  setResetOtpSent(false);
+                  setOtp('');
+                  setInfo('');
+                  setError('');
+                }}
+                style={{ background: 'none', border: 0, padding: 0, color: 'var(--g)', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}
+              >
+                {t('forgotPassword')}
+              </button>
+            </div>
+          </>
         )}
-        {otpSent && (
-          <label>{isPhoneInput ? '6-digit SMS OTP' : '6-digit Email OTP'}
+        {(otpSent || resetOtpSent) && (
+          <label>{isPhoneInput && !resetMode ? '6-digit SMS OTP' : '6-digit Email OTP'}
             <input
               inputMode="numeric"
               maxLength={6}
@@ -134,11 +186,44 @@ export default function Login() {
             />
           </label>
         )}
+        {resetMode && resetOtpSent && (
+          <label>{t('newPassword')}
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              required
+            />
+            <small>At least 8 characters with a letter and a number.</small>
+          </label>
+        )}
         {info && <p className="ok" role="status">{info}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn auth-submit" disabled={busy}>
-          {busy ? '…' : (otpSent ? t('verifyLogin') : (isPhoneInput ? t('sendSmsOtp') : t('continueBtn')))}
+          {busy ? '…' : resetMode
+            ? (resetOtpSent ? t('resetPassword') : t('sendResetOtp'))
+            : (otpSent ? t('verifyLogin') : (isPhoneInput ? t('sendSmsOtp') : t('continueBtn')))}
         </button>
+        {resetMode && (
+          <button
+            type="button"
+            className="btn ghost"
+            style={{ width: '100%' }}
+            onClick={() => {
+              setResetMode(false);
+              setResetOtpSent(false);
+              setOtp('');
+              setNewPassword('');
+              setError('');
+              setInfo('');
+            }}
+          >
+            {t('backToLogin')}
+          </button>
+        )}
         <p className="auth-switch">{t('newToSb')} <Link to="/register">{t('createAccount')}</Link></p>
       </form>
     </main>
