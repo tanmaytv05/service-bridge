@@ -56,11 +56,6 @@ export default function NewRequest() {
     setAskLoc(false);
     useGps();
   };
-    if (cameraOn && videoRef.current && streamRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-      videoRef.current.play().catch(() => setError('Allow camera access, then try again.'));
-    }
-  }, [cameraOn]);
 
   function stopCamera() {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
