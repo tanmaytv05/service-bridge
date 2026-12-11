@@ -10,9 +10,17 @@ export const profileSchema = z.object({
 });
 
 export const documentSchema = z.object({
-  docType: z.enum(['identity', 'address', 'skill_certificate']),
-  documentRef: z.string().trim().min(4, 'Enter a demo reference of 4+ characters').max(30),
+  docType: z.enum(['govt_id', 'identity', 'address', 'skill_certificate']),
+  documentRef: z.string().trim().max(60).optional().default(''),
+  photoData: z
+    .string()
+    .max(450000)
+    .refine((v) => !v || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v), 'Upload a valid PNG, JPEG, or WebP photo/scan')
+    .optional()
+    .default(''),
   consent: z.literal(true, { errorMap: () => ({ message: 'Consent is required' }) }),
+}).refine((d) => (d.documentRef && d.documentRef.length >= 2) || Boolean(d.photoData), {
+  message: 'Upload a Government ID photo/xerox copy or enter a document label',
 });
 
 export const aadhaarSchema = z.object({

@@ -121,7 +121,14 @@ export default function AdminHome() {
               <p><strong>Live photo:</strong></p>
               {sel.profile.livePhotoData ? <img src={sel.profile.livePhotoData} alt={`Live photo of ${sel.profile.userId?.name}`} style={{ width: 220, maxWidth: '100%', borderRadius: 10 }} /> : <p>No live photo captured.</p>}
               <p><strong>Other documents:</strong></p>
-              <ul>{sel.documents.map((d) => <li key={d._id}>{d.docType}: {d.documentRef}</li>)}</ul>
+              <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+                {sel.documents.map((d) => (
+                  <div key={d._id} style={{ padding: 8, borderRadius: 8, background: 'var(--sf)' }}>
+                    <div><strong>{d.docType.replace('_', ' ')}</strong>{d.documentRef ? `: ${d.documentRef}` : ''}</div>
+                    {d.photoData && <img src={d.photoData} alt={d.documentRef || d.docType} style={{ width: 220, maxWidth: '100%', borderRadius: 8, marginTop: 6 }} />}
+                  </div>
+                ))}
+              </div>
 
               {(sel.profile.status === 'under_review' || sel.profile.status === 'suspended') && <>
                 <label>Reason (required for reject or suspend)<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></label>

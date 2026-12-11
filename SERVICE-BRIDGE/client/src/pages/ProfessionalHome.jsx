@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import { compressImage } from '../utils/compressImage.js';
 import ProfessionalLocation from './ProfessionalLocation.jsx';
 import VideoVerificationCard from './VideoVerificationCard.jsx';
 import '../phase2.css';
@@ -92,7 +93,7 @@ export default function ProfessionalHome() {
   const LABEL = { pending: t('statusPending'), under_review: t('statusUnderReview'), approved: t('statusApproved'), rejected: t('statusRejected'), suspended: t('statusSuspended'), removed: t('statusRemoved') };
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ bio: '', categories: [], skills: '', experienceYears: 0, serviceAreas: '', city: 'Shivamogga' });
-  const [doc, setDoc] = useState({ docType: 'identity', documentRef: '', consent: false });
+  const [doc, setDoc] = useState({ docType: 'govt_id', documentRef: '', photoData: '', consent: false });
   const [aadhaarNumber, setAadhaarNumber] = useState('');
   const [aadhaarConsent, setAadhaarConsent] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
@@ -188,13 +189,58 @@ export default function ProfessionalHome() {
         <h2>{t('stepOtherDocs')}</h2>
         <div className="card">
           <p>{t('otherDocsNote')}</p>
-          <ul>{data.documents.map((d) => <li key={d._id}>{d.docType}: {d.documentRef}</li>)}</ul>
-          {editable && (
-            <form onSubmit={(e) => { e.preventDefault(); run(() => api.post('/professionals/documents', doc), t('documentAdded')); }} style={{ display: 'grid', gap: 12 }}>
-              <label>{t('docType')}<select value={doc.docType} onChange={(e) => setDoc({ ...doc, docType: e.target.value })}><option value="identity">{t('identityDoc')}</option><option value="address">{t('addressDoc')}</option><option value="skill_certificate">{t('skillCertificate')}</option></select></label>
-              <label>{t('demoReference')}<input value={doc.documentRef} onChange={(e) => setDoc({ ...doc, documentRef: e.target.value })} /></label>
-              <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} />{t('docConsentText')}</label>
-              <button className="btn ghost">{t('addDocument')}</button>
+          {data.documents.length > 0 && (
+            <div style={{ display: 'grid', gap: 10, marginBottom: 12 }}>
+              {data.documents.map((d) => (
+                <div key={d._id} style={{ padding: 10, borderRadius: 10, background: 'var(--sf)', display: 'grid', gap: 6 }}>
+                  <strong style={{ fontSize: 14 }}>
+                    {d.docType === 'govt_id' ? t('govtIdDoc') : d.docType === 'identity' ? t('identityDoc') : d.docType === 'address' ? t('addressDoc') : t('skillCertificate')}
+                    {d.documentRef ? `: ${d.documentRef}` : ''}
+                  </strong>
+                  {d.photoData && <img src={d.photoData} alt={d.documentRef || d.docType} style={{ width: 220, maxWidth: '100%', borderRadius: 8, border: '1px solid var(--bd)' }} />}
+                </div>
+              ))}
+            </div>
+          )}
+          {!['suspended', 'removed'].includes(p.status) && data.documents.length < 5 && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(async () => {
+                  await api.post('/professionals/documents', doc);
+                  setDoc({ docType: 'govt_id', documentRef: '', photoData: '', consent: false });
+                }, t('documentAdded'));
+              }}
+              style={{ display: 'grid', gap: 12 }}
+            >
+              <label>{t('docType')}
+                <select value={doc.docType} onChange={(e) => setDoc({ ...doc, docType: e.target.value })}>
+                  <option value="govt_id">{t('govtIdDoc')}</option>
+                  <option value="identity">{t('identityDoc')}</option>
+                  <option value="address">{t('addressDoc')}</option>
+                  <option value="skill_certificate">{t('skillCertificate')}</option>
+                </select>
+              </label>
+              <label>{t('demoReference')}<input value={doc.documentRef} onChange={(e) => setDoc({ ...doc, documentRef: e.target.value })} placeholder="e.g. Masked DL / PAN / Xerox copy" maxLength={60} /></label>
+              <label>{t('idPhotoUpload')}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      const photoData = await compressImage(file);
+                      setDoc((prev) => ({ ...prev, photoData }));
+                    } catch (err) {
+                      setMsg({ type: 'error', text: err.message });
+                    }
+                  }}
+                />
+              </label>
+              {doc.photoData && <img src={doc.photoData} alt="ID preview" style={{ width: 200, maxWidth: '100%', borderRadius: 8, border: '1px solid var(--bd)' }} />}
+              <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} required />{t('docConsentText')}</label>
+              <button className="btn ghost" disabled={!doc.consent || (!doc.photoData && doc.documentRef.trim().length < 2)}>{t('addDocument')}</button>
             </form>
           )}
         </div>

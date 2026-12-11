@@ -90,11 +90,15 @@ export const saveProfile = asyncHandler(async (req, res) => {
 export const addDocument = asyncHandler(async (req, res) => {
   const p = await mine(req.user._id);
   if (!p) throw new ApiError(400, 'Save your profile first');
-  if (!EDITABLE.includes(p.status)) throw new ApiError(409, 'Documents cannot be changed in the current status');
+  if (['suspended', 'removed'].includes(p.status)) throw new ApiError(409, 'Documents cannot be changed in the current status');
   if ((await VerificationDocument.countDocuments({ professionalId: p._id })) >= 5) throw new ApiError(400, 'Maximum 5 documents');
-  const { docType, documentRef } = req.body;
+  const { docType, documentRef, photoData } = req.body;
   const doc = await VerificationDocument.create({
-    professionalId: p._id, docType, documentRef, consentGiven: true,
+    professionalId: p._id,
+    docType,
+    documentRef: documentRef || '',
+    photoData: photoData || '',
+    consentGiven: true,
     retentionUntil: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
   });
   res.status(201).json({ success: true, data: { document: doc } });
