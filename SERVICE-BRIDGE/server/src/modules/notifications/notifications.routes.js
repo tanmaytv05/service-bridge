@@ -67,4 +67,14 @@ router.post('/read-all', asyncHandler(async (req, res) => {
   res.json({ success: true });
 }));
 
+router.delete('/:id', asyncHandler(async (req, res) => {
+  await Notification.findOneAndDelete({ _id: req.params.id, userId: req.user._id });
+  res.json({ success: true });
+}));
+
+router.delete('/', asyncHandler(async (req, res) => {
+  await Notification.deleteMany({ userId: req.user._id });
+  res.json({ success: true });
+}));
+
 export default router;

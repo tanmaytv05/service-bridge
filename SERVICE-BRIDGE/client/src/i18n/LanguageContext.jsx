@@ -423,6 +423,7 @@ const DICT = {
     docDeleted: 'Document deleted',
     chooseGallery: 'Choose from Gallery',
     removePhoto: 'Remove photo',
+    clearAll: 'Clear all',
   },
   kn: {
     // Nav & Sidebar
@@ -844,6 +845,7 @@ const DICT = {
     docDeleted: 'ದಾಖಲೆ ಅಳಿಸಲಾಗಿದೆ',
     chooseGallery: 'ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ',
     removePhoto: 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ',
+    clearAll: 'ಎಲ್ಲವನ್ನು ತೆರವುಗೊಳಿಸಿ',
   },
   hi: {
     // Nav & Sidebar
@@ -1265,6 +1267,7 @@ const DICT = {
     docDeleted: 'दस्तावेज़ हटाया गया',
     chooseGallery: 'गैलरी से चुनें',
     removePhoto: 'फ़ोटो हटाएं',
+    clearAll: 'सभी साफ़ करें',
   },
 };
 

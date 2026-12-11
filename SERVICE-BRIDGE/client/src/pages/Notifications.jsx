@@ -16,16 +16,52 @@ export default function Notifications() {
       window.dispatchEvent(new Event('notif-read'));
     }).catch((e) => setMsg(errorText(e)));
   }, []);
+
+  async function deleteOne(id) {
+    setMsg('');
+    try {
+      await api.delete(`/notifications/${id}`);
+      setItems((prev) => (prev || []).filter((x) => x._id !== id));
+    } catch (e) { setMsg(errorText(e)); }
+  }
+
+  async function clearAll() {
+    setMsg('');
+    try {
+      await api.delete('/notifications');
+      setItems([]);
+      window.dispatchEvent(new Event('notif-read'));
+    } catch (e) { setMsg(errorText(e)); }
+  }
+
   return (
     <main className="wrap narrow">
-      <h1>{t('notifications')}</h1>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <h1 style={{ margin: 0 }}>{t('notifications')}</h1>
+        {items?.length > 0 && (
+          <button type="button" className="btn ghost" onClick={clearAll}>
+            {t('clearAll')}
+          </button>
+        )}
+      </div>
       <PushNotificationSettings />
       {msg && <p className="error">{msg}</p>}
       {items?.length === 0 && <p>{t('nothingYet')}</p>}
       <div style={{ display: 'grid', gap: 10 }}>
         {items?.map((n) => (
           <div className="card" key={n._id} style={n.readAt ? {} : { borderLeft: '4px solid var(--g)' }}>
-            <strong>{n.title}</strong>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'nowrap' }}>
+              <strong>{n.title}</strong>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => deleteOne(n._id)}
+                aria-label={t('deleteDoc')}
+                style={{ minHeight: 30, padding: '2px 9px', fontSize: 12, flexShrink: 0 }}
+              >
+                ✕
+              </button>
+            </div>
             {n.body && <span>{n.body}</span>}
             <small>{new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })} {n.link && <>· <Link to={n.link}>{t('openLink')}</Link></>}</small>
           </div>
