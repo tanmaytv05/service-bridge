@@ -129,6 +129,23 @@ export const removeProfessional = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { profile: p, rejectedQuotationCount: rejected.modifiedCount } });
 });
 
+export const permanentDeleteProfessional = asyncHandler(async (req, res) => {
+  const p = await Professional.findById(req.params.id);
+  if (!p) throw new ApiError(404, 'Professional not found');
+  if (p.status !== 'removed') throw new ApiError(409, 'Only removed accounts can be permanently deleted');
+  await Promise.all([
+    VerificationDocument.deleteMany({ professionalId: p._id }),
+    VideoVerification.deleteMany({ professionalId: p._id }),
+    Quotation.deleteMany({ professionalId: p._id }),
+  ]);
+  if (p.userId) {
+    await User.deleteOne({ _id: p.userId, status: 'removed' });
+  }
+  await Professional.deleteOne({ _id: p._id });
+  await AuditLog.create({ adminId: req.user._id, action: 'professional_permanently_deleted', targetType: 'Professional', targetId: p._id, reason: p.removalReason || 'Permanent delete of removed account' });
+  res.json({ success: true, data: { deletedId: p._id } });
+});
+
 export const decide = asyncHandler(async (req, res) => {
   const { decision, reason } = req.body;
   const rule = RULES[decision];

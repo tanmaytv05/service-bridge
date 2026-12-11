@@ -431,6 +431,9 @@ const DICT = {
     newPassword: 'New password',
     resetPassword: 'Reset password',
     backToLogin: 'Back to log in',
+    permanentDeleteTitle: 'Permanently delete removed account',
+    permanentDeleteDesc: 'This permanently deletes this removed professional profile and its verification documents.',
+    permanentDeleteBtn: 'Delete removed account',
   },
   kn: {
     // Nav & Sidebar
@@ -860,6 +863,9 @@ const DICT = {
     newPassword: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್',
     resetPassword: 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ',
     backToLogin: 'ಲಾಗ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ',
+    permanentDeleteTitle: 'ತೆಗೆದುಹಾಕಲಾದ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ',
+    permanentDeleteDesc: 'ಇದು ತೆಗೆದುಹಾಕಲಾದ ತಜ್ಞರ ಪ್ರೊಫೈಲ್ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ.',
+    permanentDeleteBtn: 'ತೆಗೆದುಹಾಕಿದ ಖಾತೆಯನ್ನು ಅಳಿಸಿ',
   },
   hi: {
     // Nav & Sidebar
@@ -1289,6 +1295,9 @@ const DICT = {
     newPassword: 'नया पासवर्ड',
     resetPassword: 'पासवर्ड रीसेट करें',
     backToLogin: 'लॉग इन पर वापस जाएं',
+    permanentDeleteTitle: 'हटाए गए खाते को स्थायी रूप से हटाएं',
+    permanentDeleteDesc: 'यह हटाए गए पेशेवर प्रोफ़ाइल और उसके दस्तावेज़ों को स्थायी रूप से हटा देता है।',
+    permanentDeleteBtn: 'हटाया गया खाता हटाएं',
   },
 };
 

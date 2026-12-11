@@ -46,6 +46,17 @@ export default function AdminHome() {
     try { const r = await api.delete(`/admin/professionals/${sel.profile._id}`, { data: { reason: removeReason } }); await open(sel.profile._id); await loadList(); setMsg(`Professional removed. ${r.data.data.rejectedQuotationCount} open quotation(s) rejected.`); }
     catch (e) { setMsg(errorText(e)); }
   }
+  async function permanentDelete() {
+    if (!sel || sel.profile.status !== 'removed') return;
+    if (!window.confirm(`Permanently delete ${sel.profile.userId?.name || 'this removed account'}? This cannot be undone.`)) return;
+    setMsg('');
+    try {
+      await api.delete(`/admin/professionals/${sel.profile._id}/permanent`);
+      setSel(null);
+      await loadList();
+      setMsg('Removed account permanently deleted.');
+    } catch (e) { setMsg(errorText(e)); }
+  }
 
   const ADMIN_SECTIONS = [
     { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
@@ -160,6 +171,15 @@ export default function AdminHome() {
                 <button className="btn ghost" disabled={removeReason.trim().length < 3} onClick={remove}>Remove professional</button>
               </section>}
               {sel.profile.removalReason && <p><strong>Removal reason:</strong> {sel.profile.removalReason}</p>}
+              {sel.profile.status === 'removed' && (
+                <section className="card" style={{ marginTop: 12, borderLeft: '4px solid #dc2626' }}>
+                  <strong>{t('permanentDeleteTitle')}</strong>
+                  <small style={{ display: 'block', margin: '4px 0 10px' }}>{t('permanentDeleteDesc')}</small>
+                  <button type="button" className="btn ghost" style={{ color: '#b42318', borderColor: '#f5c2c0' }} onClick={permanentDelete}>
+                    {t('permanentDeleteBtn')}
+                  </button>
+                </section>
+              )}
             </>
           )}
         </div>
