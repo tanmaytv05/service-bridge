@@ -32,6 +32,63 @@ import Terms from './pages/Terms.jsx';
 import Profile from './pages/Profile.jsx';
 import InstallAppButton from './components/InstallAppButton.jsx';
 
+function OtpToast() {
+  const [toast, setToast] = useState(null);
+  useEffect(() => {
+    let timer;
+    const onOtp = (e) => {
+      setToast(e.detail || null);
+      clearTimeout(timer);
+      timer = setTimeout(() => setToast(null), 15000);
+    };
+    window.addEventListener('sb-otp-toast', onOtp);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('sb-otp-toast', onOtp);
+    };
+  }, []);
+  if (!toast) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="card"
+      style={{
+        position: 'fixed',
+        top: 14,
+        left: 14,
+        right: 14,
+        maxWidth: 380,
+        margin: '0 auto',
+        zIndex: 200,
+        padding: '12px 14px',
+        borderLeft: '4px solid var(--g)',
+        background: '#105b49',
+        color: '#fff',
+        boxShadow: '0 14px 36px rgba(16, 42, 35, 0.28)',
+        display: 'flex',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 12,
+      }}
+    >
+      <div>
+        <small style={{ color: '#f7c86b', fontWeight: 700, display: 'block' }}>{toast.title}</small>
+        <strong style={{ fontSize: 16, letterSpacing: 0.4, color: '#fff' }}>{toast.body}</strong>
+      </div>
+      <button
+        type="button"
+        onClick={() => setToast(null)}
+        aria-label="Close OTP notification"
+        style={{ background: 'rgba(255,255,255,0.16)', color: '#fff', border: 0, borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
 function Nav() {
   const { user, logout } = useAuth();
   const { lang, setLang, t } = useLang();
@@ -175,6 +232,7 @@ function DashboardRedirect() {
 export default function App() {
   return (
     <>
+      <OtpToast />
       <Nav />
       <Routes>
         <Route path="/" element={<Landing />} />

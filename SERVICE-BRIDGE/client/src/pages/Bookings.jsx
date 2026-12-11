@@ -3,6 +3,7 @@ import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import PhotoViewerModal from '../components/PhotoViewerModal.jsx';
+import { showOtpPopup } from '../utils/otpPopup.js';
 import '../phase2.css';
 
 function loadRazorpay() {
@@ -101,7 +102,10 @@ function BookingCard({ b, role, reload }) {
   };
   const generate = async () => {
     const r = await act(() => api.post(`/otp/${b._id}/${kind}/generate`));
-    if (r?.data?.data?.otp) setOtp(r.data.data.otp);
+    if (r?.data?.data?.otp) {
+      setOtp(r.data.data.otp);
+      showOtpPopup(r.data.data.otp);
+    }
     else if (r?.data?.data?.delivery === 'sms') setMsg({ t: 'OTP sent via SMS to your registered mobile number (expires in 5 minutes).', ok: true });
     else if (r?.data?.data?.delivery === 'email') setMsg({ t: 'OTP sent to your registered email address (expires in 5 minutes).', ok: true });
   };
