@@ -22,7 +22,7 @@ export default function PushNotificationSettings() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      if (!user || !['customer', 'professional', 'admin'].includes(user.role)) return;
+      if (!user || !['customer', 'professional', 'admin', 'district_manager'].includes(user.role)) return;
       const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
       const isInstalled = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
       const browserSupportsPush = window.isSecureContext
@@ -49,7 +49,7 @@ export default function PushNotificationSettings() {
     return () => { active = false; };
   }, [user]);
 
-  if (!user || !['customer', 'professional', 'admin'].includes(user.role)) return null;
+  if (!user || !['customer', 'professional', 'admin', 'district_manager'].includes(user.role)) return null;
 
   const enable = async () => {
     setBusy(true);

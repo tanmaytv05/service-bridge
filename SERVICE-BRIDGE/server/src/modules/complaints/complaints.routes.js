@@ -37,7 +37,7 @@ router.post('/', authorize('customer', 'professional'), validate(createSchema), 
   let item;
   try { item = await Complaint.create({ ...req.body, raisedBy: req.user._id, raisedByRole: req.user.role, againstUserId: against }); }
   catch (e) { if (e.code === 11000) throw new ApiError(409, 'You already have an open complaint for this booking'); throw e; }
-  const admins = await User.find({ role: 'admin', status: 'active' }).select('_id');
+  const admins = await User.find({ role: { $in: ['admin', 'district_manager'] }, status: 'active' }).select('_id');
   await Promise.all(admins.map((a) => notify(a._id, { type: 'complaint', title: 'New complaint', body: `${req.user.name} reported a ${req.body.type.replace('_', ' ')} issue.`, link: '/admin/complaints' })));
   res.status(201).json({ success: true, data: { item } });
 }));
@@ -46,13 +46,13 @@ router.get('/mine', authorize('customer', 'professional'), asyncHandler(async (r
   res.json({ success: true, data: { items: await Complaint.find({ raisedBy: req.user._id }).sort({ createdAt: -1 }).limit(50) } });
 }));
 
-router.get('/', authorize('admin'), asyncHandler(async (req, res) => {
+router.get('/', authorize('admin', 'district_manager'), asyncHandler(async (req, res) => {
   const filter = ['OPEN', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED'].includes(req.query.status) ? { status: req.query.status } : {};
   const items = await Complaint.find(filter).sort({ createdAt: -1 }).limit(100).populate('raisedBy', 'name role').populate('againstUserId', 'name role');
   res.json({ success: true, data: { items } });
 }));
 
-router.patch('/:id', authorize('admin'), validate(updateSchema), asyncHandler(async (req, res) => {
+router.patch('/:id', authorize('admin', 'district_manager'), validate(updateSchema), asyncHandler(async (req, res) => {
   const { status, decision } = req.body;
   const closed = status !== 'UNDER_INVESTIGATION';
   const item = await Complaint.findOneAndUpdate(

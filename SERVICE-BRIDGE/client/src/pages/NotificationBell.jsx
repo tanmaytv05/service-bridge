@@ -59,7 +59,7 @@ export default function NotificationBell() {
   // Prompt mobile users (customer, professional, admin) once if browser notification permission hasn't been decided,
   // and auto-sync push subscription if permission was already granted.
   useEffect(() => {
-    if (!user || !['customer', 'professional', 'admin'].includes(user.role)) return;
+    if (!user || !['customer', 'professional', 'admin', 'district_manager'].includes(user.role)) return;
     const isMobileUa = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     const isNarrowTouch = Boolean(window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 820);
     const isMobile = isMobileUa || isNarrowTouch;

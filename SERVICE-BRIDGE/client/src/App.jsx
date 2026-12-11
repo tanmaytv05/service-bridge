@@ -25,6 +25,7 @@ import AdminVideo from './pages/AdminVideo.jsx';
 import ProfessionalReviews from './pages/ProfessionalReviews.jsx';
 import AdminComplaints from './pages/AdminComplaints.jsx';
 import AdminAnalytics from './pages/AdminAnalytics.jsx';
+import AdminDistrictManagers from './pages/AdminDistrictManagers.jsx';
 import Notifications from './pages/Notifications.jsx';
 import NotificationBell from './pages/NotificationBell.jsx';
 import Referrals from './pages/Referrals.jsx';
@@ -226,7 +227,7 @@ function DashboardRedirect() {
   const { user, loading } = useAuth();
   if (loading) return <p className="center">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={`/${user.role}`} replace />;
+  return <Navigate to={user.role === 'district_manager' ? '/admin' : `/${user.role}`} replace />;
 }
 
 export default function App() {
@@ -246,18 +247,20 @@ export default function App() {
         <Route path="/professional" element={<ProtectedRoute roles={['professional']}><ProfessionalHome /></ProtectedRoute>} />
         <Route path="/admin/categories" element={<ProtectedRoute roles={['admin']}><AdminCategories /></ProtectedRoute>} />
         <Route path="/admin/professionals/new" element={<ProtectedRoute roles={['admin']}><AdminAddProfessional /></ProtectedRoute>} />
-        <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminHome /></ProtectedRoute>} />
+        <Route path="/admin/district-managers" element={<ProtectedRoute roles={['admin']}><AdminDistrictManagers /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminHome /></ProtectedRoute>} />
+        <Route path="/district_manager" element={<Navigate to="/admin" replace />} />
         <Route path="/customer/requests/new" element={<ProtectedRoute roles={['customer']}><NewRequest /></ProtectedRoute>} />
         <Route path="/customer/requests/:id" element={<ProtectedRoute roles={['customer']}><RequestDetail /></ProtectedRoute>} />
         <Route path="/customer/requests" element={<ProtectedRoute roles={['customer']}><MyRequests /></ProtectedRoute>} />
         <Route path="/professional/requests" element={<ProtectedRoute roles={['professional']}><ProfessionalRequests /></ProtectedRoute>} />
         <Route path="/professional/earnings" element={<ProtectedRoute roles={['professional']}><Earnings /></ProtectedRoute>} />
         <Route path="/admin/payments" element={<ProtectedRoute roles={['admin']}><AdminPayments /></ProtectedRoute>} />
-        <Route path="/admin/video" element={<ProtectedRoute roles={['admin']}><AdminVideo /></ProtectedRoute>} />
+        <Route path="/admin/video" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminVideo /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/professional/reviews" element={<ProtectedRoute roles={['professional']}><ProfessionalReviews /></ProtectedRoute>} />
-        <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin']}><AdminComplaints /></ProtectedRoute>} />
+        <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminComplaints /></ProtectedRoute>} />
         <Route path="/admin/analytics" element={<ProtectedRoute roles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
         <Route path="*" element={<p className="center">Page not found.</p>} />

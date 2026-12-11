@@ -61,7 +61,7 @@ const authLimiter = rateLimit({
 });
 const isProd = env.nodeEnv === 'production';
 const cookieOptions = { httpOnly: true, sameSite: isProd ? 'none' : 'lax', secure: isProd, path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 };
-const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role, city: user.city, status: user.status });
+const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role, city: user.city, managedDistrict: user.managedDistrict || '', status: user.status });
 
 function setSession(res, user) {
   const token = jwt.sign({ id: user._id }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });

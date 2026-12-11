@@ -222,13 +222,20 @@ router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler
       },
     },
     { new: true }
-  ).populate({ path: 'professionalId', select: 'userId', populate: { path: 'userId', select: 'name phone' } });
+  ).populate({ path: 'professionalId', select: 'userId city', populate: { path: 'userId', select: 'name phone' } });
   if (!booking) throw new ApiError(404, 'Active booking not found');
 
   const proName = booking.professionalId?.userId?.name || 'Professional';
   const proPhone = booking.professionalId?.userId?.phone || '';
+  const proCity = booking.professionalId?.city || '';
   const gpsText = req.body.lat != null && req.body.lng != null ? ` GPS: ${req.body.lat.toFixed(5)}, ${req.body.lng.toFixed(5)}` : '';
-  const admins = await User.find({ role: 'admin', status: 'active' }).select('_id');
+  const admins = await User.find({
+    status: 'active',
+    $or: [
+      { role: 'admin' },
+      ...(proCity ? [{ role: 'district_manager', managedDistrict: new RegExp(`^${String(proCity).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }] : []),
+    ],
+  }).select('_id');
   await Promise.all(
     admins.map((a) =>
       notify(a._id, {

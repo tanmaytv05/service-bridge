@@ -32,7 +32,7 @@ export function initSockets(httpServer) {
       try {
         const s = await VideoVerification.findById(sessionId);
         if (!s || s.status !== 'LIVE') throw new Error('The session is not live');
-        let ok = user.role === 'admin' && String(s.adminId) === String(user._id);
+        let ok = ['admin', 'district_manager'].includes(user.role) && String(s.adminId) === String(user._id);
         if (!ok && user.role === 'professional') {
           const pro = await Professional.findOne({ userId: user._id });
           ok = !!pro && String(pro._id) === String(s.professionalId);

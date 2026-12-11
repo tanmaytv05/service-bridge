@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
@@ -8,7 +9,9 @@ const STATUSES = ['under_review', 'pending', 'approved', 'rejected', 'suspended'
 const ACTIVE_BOOKINGS_NOTE = 'Removal is blocked while the professional has active bookings.';
 
 export default function AdminHome() {
+  const { user } = useAuth();
   const { t } = useLang();
+  const isSuperAdmin = user?.role === 'admin';
   const [status, setStatus] = useState('under_review');
   const [items, setItems] = useState([]);
   const [sel, setSel] = useState(null);
@@ -58,23 +61,29 @@ export default function AdminHome() {
     } catch (e) { setMsg(errorText(e)); }
   }
 
-  const ADMIN_SECTIONS = [
-    { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
-    { to: '/admin/payments', title: t('paymentsPayouts'), desc: t('paymentsPayoutsDesc') },
-    { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
-    { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
-    { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
-  ];
+  const ADMIN_SECTIONS = isSuperAdmin
+    ? [
+        { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
+        { to: '/admin/payments', title: t('paymentsPayouts'), desc: t('paymentsPayoutsDesc') },
+        { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
+        { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
+        { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
+        { to: '/admin/district-managers', title: t('districtManagersTitle'), desc: t('districtManagersCardDesc') },
+      ]
+    : [
+        { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
+        { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
+      ];
 
   return (
     <main className="wrap">
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, background: 'linear-gradient(135deg, #ffffff 0%, #eff8f3 100%)' }}>
         <div>
-          <span className="eyebrow">{t('adminConsole')}</span>
+          <span className="eyebrow">{isSuperAdmin ? t('adminConsole') : `${t('districtManagerConsole')} · ${user?.managedDistrict || ''}`}</span>
           <h1 style={{ margin: '4px 0 6px' }}>{t('proManagement')}</h1>
-          <p style={{ margin: 0, color: 'var(--mut)' }}>{t('adminConsoleSub')}</p>
+          <p style={{ margin: 0, color: 'var(--mut)' }}>{isSuperAdmin ? t('adminConsoleSub') : t('districtManagerSub')}</p>
         </div>
-        <Link to="/admin/professionals/new" className="btn">{t('addProfessional')}</Link>
+        {isSuperAdmin && <Link to="/admin/professionals/new" className="btn">{t('addProfessional')}</Link>}
       </section>
 
       <div className="grid" style={{ marginBottom: 24 }}>
@@ -164,14 +173,14 @@ export default function AdminHome() {
                 <small>Application approval also requires an approved Aadhaar check, a saved photo, and a passed Phase 7 video check. Review the video check on the Video verification page.</small>
               </>}
 
-              {sel.profile.status !== 'removed' && <section className="card" style={{ marginTop: 16 }}>
+              {isSuperAdmin && sel.profile.status !== 'removed' && <section className="card" style={{ marginTop: 16 }}>
                 <strong>Remove professional</strong>
                 <p>{ACTIVE_BOOKINGS_NOTE} The account and payment history will remain available for audit.</p>
                 <label>Removal reason<input value={removeReason} onChange={(e) => setRemoveReason(e.target.value)} minLength={3} maxLength={300} /></label>
                 <button className="btn ghost" disabled={removeReason.trim().length < 3} onClick={remove}>Remove professional</button>
               </section>}
               {sel.profile.removalReason && <p><strong>Removal reason:</strong> {sel.profile.removalReason}</p>}
-              {sel.profile.status === 'removed' && (
+              {isSuperAdmin && sel.profile.status === 'removed' && (
                 <section className="card" style={{ marginTop: 12, borderLeft: '4px solid #dc2626' }}>
                   <strong>{t('permanentDeleteTitle')}</strong>
                   <small style={{ display: 'block', margin: '4px 0 10px' }}>{t('permanentDeleteDesc')}</small>

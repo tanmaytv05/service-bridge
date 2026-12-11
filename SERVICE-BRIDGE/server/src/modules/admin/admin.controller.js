@@ -30,15 +30,31 @@ const RULES = {
   suspend: { to: 'suspended', from: ['approved', 'under_review'] },
 };
 
+const escapeRx = (s = '') => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const assertDistrictAccess = (req, proCity) => {
+  if (req.user.role !== 'district_manager') return;
+  const target = String(proCity || '').trim().toLowerCase();
+  const mine = String(req.user.managedDistrict || '').trim().toLowerCase();
+  if (!mine || target !== mine) {
+    throw new ApiError(403, 'You can only manage professionals in your assigned district');
+  }
+};
+
 export const listProfessionals = asyncHandler(async (req, res) => {
   const status = PRO_STATUSES.includes(req.query.status) ? req.query.status : 'under_review';
-  const items = await Professional.find({ status }).populate('userId', 'name email phone').sort({ updatedAt: 1 }).limit(50);
+  const filter = { status };
+  if (req.user.role === 'district_manager') {
+    if (!req.user.managedDistrict) throw new ApiError(403, 'No district assigned to your manager account');
+    filter.city = new RegExp(`^${escapeRx(req.user.managedDistrict)}$`, 'i');
+  }
+  const items = await Professional.find(filter).populate('userId', 'name email phone').sort({ updatedAt: 1 }).limit(50);
   res.json({ success: true, data: { items } });
 });
 
 export const getProfessional = asyncHandler(async (req, res) => {
   const profile = await Professional.findById(req.params.id).select('+livePhotoData').populate('userId', 'name email phone status');
   if (!profile) throw new ApiError(404, 'Professional not found');
+  assertDistrictAccess(req, profile.city);
   const documents = await VerificationDocument.find({ professionalId: profile._id });
   res.set('Cache-Control', 'private, no-store');
   res.json({ success: true, data: { profile, documents } });
@@ -78,6 +94,7 @@ export const reviewAadhaar = asyncHandler(async (req, res) => {
   if (!parsed.success) throw new ApiError(400, 'Choose approve or reject and enter a note', parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })));
   const p = await Professional.findById(req.params.id);
   if (!p) throw new ApiError(404, 'Professional not found');
+  assertDistrictAccess(req, p.city);
   if (p.aadhaarStatus !== 'pending') throw new ApiError(409, 'There is no pending Aadhaar check to review');
   if (!p.aadhaarLast4 || !p.aadhaarChecksumValid || !p.livePhotoCapturedAt) throw new ApiError(409, 'A valid Aadhaar check and live photo are required');
   p.aadhaarStatus = parsed.data.decision === 'approve' ? 'approved' : 'rejected';
@@ -92,6 +109,9 @@ export const requestDocumentChange = asyncHandler(async (req, res) => {
   const schema = z.object({ note: z.string().trim().min(3).max(300) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) throw new ApiError(400, 'A note explaining the required document change is needed');
+  const existing = await Professional.findById(req.params.id);
+  if (!existing) throw new ApiError(404, 'Professional not found');
+  assertDistrictAccess(req, existing.city);
   const p = await Professional.findByIdAndUpdate(
     req.params.id,
     { $set: { docChangeRequested: true, docChangeNote: parsed.data.note } },
@@ -109,6 +129,7 @@ export const removeProfessional = asyncHandler(async (req, res) => {
   if (!parsed.success) throw new ApiError(400, 'A removal reason is required');
   const p = await Professional.findById(req.params.id);
   if (!p) throw new ApiError(404, 'Professional not found');
+  assertDistrictAccess(req, p.city);
   if (p.status === 'removed') throw new ApiError(409, 'This professional is already removed');
   if (await Booking.exists({ professionalId: p._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } })) {
     throw new ApiError(409, 'This professional has active bookings. Complete or cancel them before removal.');
@@ -132,6 +153,7 @@ export const removeProfessional = asyncHandler(async (req, res) => {
 export const permanentDeleteProfessional = asyncHandler(async (req, res) => {
   const p = await Professional.findById(req.params.id);
   if (!p) throw new ApiError(404, 'Professional not found');
+  assertDistrictAccess(req, p.city);
   if (p.status !== 'removed') throw new ApiError(409, 'Only removed accounts can be permanently deleted');
   await Promise.all([
     VerificationDocument.deleteMany({ professionalId: p._id }),
@@ -146,11 +168,57 @@ export const permanentDeleteProfessional = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { deletedId: p._id } });
 });
 
+export const listDistrictManagers = asyncHandler(async (req, res) => {
+  const items = await User.find({ role: 'district_manager', status: { $ne: 'removed' } })
+    .select('name email phone city managedDistrict status createdAt')
+    .sort({ createdAt: -1 });
+  res.json({ success: true, data: { items } });
+});
+
+export const createDistrictManager = asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().email().max(254),
+    phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number starting with 6-9'),
+    managedDistrict: z.string().trim().min(2).max(60),
+    password: z.string().min(8).max(72).regex(/[A-Za-z]/).regex(/\d/),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) throw new ApiError(400, 'Check the manager details', parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })));
+  const d = parsed.data;
+  if (await User.exists({ $or: [{ email: d.email.toLowerCase() }, { phone: d.phone }] })) {
+    throw new ApiError(409, 'An account with this email or phone already exists');
+  }
+  const manager = await User.create({
+    name: d.name,
+    email: d.email.toLowerCase(),
+    phone: d.phone,
+    password: d.password,
+    role: 'district_manager',
+    city: d.managedDistrict,
+    managedDistrict: d.managedDistrict,
+  });
+  await AuditLog.create({ adminId: req.user._id, action: 'district_manager_added', targetType: 'User', targetId: manager._id, reason: d.managedDistrict });
+  res.status(201).json({ success: true, data: { manager } });
+});
+
+export const removeDistrictManager = asyncHandler(async (req, res) => {
+  const m = await User.findOneAndUpdate(
+    { _id: req.params.id, role: 'district_manager' },
+    { $set: { status: 'removed' } },
+    { new: true }
+  );
+  if (!m) throw new ApiError(404, 'District manager not found');
+  await AuditLog.create({ adminId: req.user._id, action: 'district_manager_removed', targetType: 'User', targetId: m._id, reason: m.managedDistrict });
+  res.json({ success: true, data: { manager: m } });
+});
+
 export const decide = asyncHandler(async (req, res) => {
   const { decision, reason } = req.body;
   const rule = RULES[decision];
   const p = await Professional.findById(req.params.id).select('+aadhaarFingerprint');
   if (!p) throw new ApiError(404, 'Professional not found');
+  assertDistrictAccess(req, p.city);
   if (!rule.from.includes(p.status)) throw new ApiError(409, `Cannot ${decision} a professional who is ${p.status}`);
   if (decision === 'approve') {
     if (!p.aadhaarFingerprint || p.aadhaarStatus !== 'approved' || !p.aadhaarChecksumValid) throw new ApiError(409, 'Approve the Aadhaar check before approving this professional');
