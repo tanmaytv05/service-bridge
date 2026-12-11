@@ -10,7 +10,7 @@ export const profileSchema = z.object({
 });
 
 export const documentSchema = z.object({
-  docType: z.enum(['govt_id', 'identity', 'address', 'skill_certificate']),
+  docType: z.enum(['govt_id', 'pcc', 'identity', 'address', 'skill_certificate']),
   documentRef: z.string().trim().max(60).optional().default(''),
   photoData: z
     .string()

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import { socket } from '../socket.js';
 import PhotoViewerModal from '../components/PhotoViewerModal.jsx';
-import { showOtpPopup } from '../utils/otpPopup.js';
+import { showAlertPopup, showOtpPopup } from '../utils/otpPopup.js';
 import '../phase2.css';
 
 function loadRazorpay() {
@@ -94,7 +95,80 @@ function BookingCard({ b, role, reload }) {
   const [msg, setMsg] = useState({ t: '', ok: false });
   const [professionalPhoto, setProfessionalPhoto] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
+  const [liveLoc, setLiveLoc] = useState(b.proLiveLocation || null);
+  const [sharingGps, setSharingGps] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
+  const [sosReason, setSosReason] = useState('Different person at doorstep');
+  const [sosSent, setSosSent] = useState(false);
+  const [sosGps, setSosGps] = useState(null);
   const kind = STEP[b.status];
+
+  useEffect(() => {
+    setLiveLoc(b.proLiveLocation || null);
+  }, [b.proLiveLocation]);
+
+  useEffect(() => {
+    const onLoc = (payload) => {
+      if (payload?.bookingId === b._id) {
+        setLiveLoc({ lat: payload.lat, lng: payload.lng, updatedAt: payload.updatedAt });
+      }
+    };
+    socket.on('booking:location', onLoc);
+    return () => socket.off('booking:location', onLoc);
+  }, [b._id]);
+
+  useEffect(() => {
+    if (!sharingGps || role !== 'professional') return;
+    let active = true;
+    const pushLoc = () => {
+      navigator.geolocation?.getCurrentPosition(
+        async (pos) => {
+          if (!active) return;
+          try {
+            const r = await api.post(`/bookings/${b._id}/location`, { lat: pos.coords.latitude, lng: pos.coords.longitude });
+            setLiveLoc(r.data.data.proLiveLocation);
+          } catch {}
+        },
+        () => {
+          if (active) setMsg({ t: 'Location permission denied for live GPS.', ok: false });
+          setSharingGps(false);
+        }
+      );
+    };
+    pushLoc();
+    const tmr = setInterval(pushLoc, 15000);
+    return () => { active = false; clearInterval(tmr); };
+  }, [sharingGps, role, b._id]);
+
+  async function triggerSos(e) {
+    e.preventDefault();
+    const sendAlert = async (coords) => {
+      try {
+        await api.post(`/bookings/${b._id}/sos`, {
+          reason: sosReason,
+          ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+        });
+        setSosSent(true);
+        showAlertPopup('SOS Emergency Alert sent to ServiceBridge Admin! Call 112 if in danger.', 'SOS SENT');
+        await reload();
+      } catch (err) {
+        setMsg({ t: errorText(err), ok: false });
+      }
+    };
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setSosGps(coords);
+          sendAlert(coords);
+        },
+        () => sendAlert(null),
+        { timeout: 5000 }
+      );
+    } else {
+      sendAlert(null);
+    }
+  }
   const act = async (fn, okText) => {
     setMsg({ t: '', ok: false });
     try { const r = await fn(); await reload(); if (okText) setMsg({ t: okText, ok: true }); return r; }
@@ -156,7 +230,60 @@ function BookingCard({ b, role, reload }) {
       {role === 'customer' && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && <>
         <button className="btn ghost" disabled={photoLoading} onClick={showProfessionalPhoto}>{photoLoading ? '…' : t('checkWhoArrives')}</button>
         {professionalPhoto && <img src={professionalPhoto} alt={`Camera photo of ${b.professionalId?.userId?.name || 'your professional'}`} style={{ width: 180, maxWidth: '100%', borderRadius: 10 }} />}
+        {liveLoc?.lat != null && liveLoc?.lng != null && (
+          <div style={{ padding: 10, borderRadius: 10, background: 'var(--gl)', display: 'grid', gap: 4 }}>
+            <strong style={{ fontSize: 13 }}>{t('proLiveGpsTitle')}</strong>
+            <small>{t('lastUpdated')}: {liveLoc.updatedAt ? new Date(liveLoc.updatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }) : 'now'}</small>
+            <a
+              href={`https://www.openstreetmap.org/?mlat=${liveLoc.lat}&mlon=${liveLoc.lng}#map=16/${liveLoc.lat}/${liveLoc.lng}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{ fontWeight: 700, fontSize: 13 }}
+            >
+              {t('trackProMap')} →
+            </a>
+          </div>
+        )}
+        <button
+          type="button"
+          className="btn ghost"
+          style={{ borderColor: '#f5c2c0', color: '#b42318' }}
+          onClick={() => setSosOpen((v) => !v)}
+        >
+          {t('sosBtn')}
+        </button>
+        {sosOpen && (
+          <form onSubmit={triggerSos} style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca' }}>
+            <strong style={{ color: '#912018' }}>{t('sosPanelTitle')}</strong>
+            <small style={{ color: '#7f1d1d' }}>{t('sosPanelDesc')}</small>
+            <select value={sosReason} onChange={(e) => setSosReason(e.target.value)}>
+              <option value="Different person at doorstep">{t('sosMismatch')}</option>
+              <option value="Emergency / Unsafe situation">{t('sosUnsafe')}</option>
+              <option value="Harassment or threat">{t('sosHarassment')}</option>
+            </select>
+            <div className="row" style={{ gap: 8 }}>
+              <button type="submit" className="btn" style={{ background: '#b42318', borderColor: '#b42318' }}>{t('sendSosAdmin')}</button>
+              <a href="tel:112" className="btn ghost" style={{ color: '#b42318', borderColor: '#f5c2c0' }}>{t('callPolice112')}</a>
+              <a
+                href={`sms:?body=${encodeURIComponent(`SOS EMERGENCY: ServiceBridge booking ${b._id} with ${b.professionalId?.userId?.name || 'technician'}. Reason: ${sosReason}.${sosGps ? ` Location: https://maps.google.com/?q=${sosGps.lat},${sosGps.lng}` : ''}`)}`}
+                className="btn ghost"
+              >
+                {t('alertEmergencyContact')}
+              </a>
+            </div>
+            {sosSent && <small style={{ color: '#16745b', fontWeight: 700 }}>{t('sosSentConfirm')}</small>}
+          </form>
+        )}
       </>}
+      {role === 'professional' && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && (
+        <button
+          type="button"
+          className={sharingGps ? 'btn' : 'btn ghost'}
+          onClick={() => setSharingGps((v) => !v)}
+        >
+          {sharingGps ? t('stopLiveGps') : t('shareLiveGps')}
+        </button>
+      )}
       {role === 'customer' && b.status === 'CONFIRMED' && <small>When the professional arrives, check that it is the person you booked, then share the arrival OTP.</small>}
       {role === 'customer' && kind && <button className="btn" onClick={generate}>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}</button>}
       {role === 'customer' && otp && <div><span style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{otp}</span><br /><small>Valid for 10 minutes. Share it only with the professional at your door.</small></div>}

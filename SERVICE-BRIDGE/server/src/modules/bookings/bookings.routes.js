@@ -11,6 +11,8 @@ import { Booking } from './booking.model.js';
 import { Quotation } from '../quotations/quotation.model.js';
 import { ServiceRequest } from '../serviceRequests/serviceRequest.model.js';
 import { Professional } from '../professionals/professional.model.js';
+import { User } from '../users/user.model.js';
+import { getIO } from '../../sockets/io.js';
 
 const router = Router();
 router.use(protect);
@@ -179,6 +181,65 @@ router.post('/:id/extra-parts/:partId/decision', authorize('customer'), validate
     });
   }
   res.json({ success: true, data: { booking } });
+}));
+
+const liveLocSchema = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});
+
+router.post('/:id/location', authorize('professional'), validate(liveLocSchema), asyncHandler(async (req, res) => {
+  const pro = await Professional.findOne({ userId: req.user._id });
+  if (!pro) throw new ApiError(404, 'Professional profile not found');
+  const loc = { lat: req.body.lat, lng: req.body.lng, updatedAt: new Date() };
+  const booking = await Booking.findOneAndUpdate(
+    { _id: req.params.id, professionalId: pro._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } },
+    { $set: { proLiveLocation: loc } },
+    { new: true }
+  );
+  if (!booking) throw new ApiError(409, 'Live location is only active for ongoing bookings');
+  getIO()?.to(`user:${booking.customerId}`).emit('booking:location', { bookingId: String(booking._id), ...loc });
+  res.json({ success: true, data: { proLiveLocation: booking.proLiveLocation } });
+}));
+
+const sosSchema = z.object({
+  reason: z.string().trim().min(3).max(200).default('Emergency / Doorstep person mismatch'),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+
+router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler(async (req, res) => {
+  const booking = await Booking.findOneAndUpdate(
+    { _id: req.params.id, customerId: req.user._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } },
+    {
+      $push: {
+        sosAlerts: {
+          reason: req.body.reason,
+          lat: req.body.lat ?? null,
+          lng: req.body.lng ?? null,
+          triggeredAt: new Date(),
+        },
+      },
+    },
+    { new: true }
+  ).populate({ path: 'professionalId', select: 'userId', populate: { path: 'userId', select: 'name phone' } });
+  if (!booking) throw new ApiError(404, 'Active booking not found');
+
+  const proName = booking.professionalId?.userId?.name || 'Professional';
+  const proPhone = booking.professionalId?.userId?.phone || '';
+  const gpsText = req.body.lat != null && req.body.lng != null ? ` GPS: ${req.body.lat.toFixed(5)}, ${req.body.lng.toFixed(5)}` : '';
+  const admins = await User.find({ role: 'admin', status: 'active' }).select('_id');
+  await Promise.all(
+    admins.map((a) =>
+      notify(a._id, {
+        type: 'complaint',
+        title: 'SOS EMERGENCY ALERT',
+        body: `Customer ${req.user.name} triggered SOS (${req.body.reason}) for booking with ${proName} (${proPhone}).${gpsText}`,
+        link: '/admin',
+      })
+    )
+  );
+  res.status(201).json({ success: true, data: { alertCount: booking.sosAlerts.length } });
 }));
 
 export default router;

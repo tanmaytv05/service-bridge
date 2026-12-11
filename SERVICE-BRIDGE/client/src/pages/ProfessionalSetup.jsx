@@ -257,7 +257,7 @@ export default function ProfessionalSetup() {
                 <div key={d._id} style={{ padding: 10, borderRadius: 10, background: 'var(--sf)', display: 'grid', gap: 6 }}>
                   <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                     <strong style={{ fontSize: 14 }}>
-                      {d.docType === 'govt_id' ? t('govtIdDoc') : d.docType === 'identity' ? t('identityDoc') : d.docType === 'address' ? t('addressDoc') : t('skillCertificate')}
+                      {d.docType === 'govt_id' ? t('govtIdDoc') : d.docType === 'pcc' ? t('pccDoc') : d.docType === 'identity' ? t('identityDoc') : d.docType === 'address' ? t('addressDoc') : t('skillCertificate')}
                       {d.documentRef ? `: ${d.documentRef}` : ''}
                     </strong>
                     {docsEditable && (
@@ -308,6 +308,7 @@ export default function ProfessionalSetup() {
               <label>{t('docType')}
                 <select value={doc.docType} onChange={(e) => setDoc({ ...doc, docType: e.target.value })}>
                   <option value="govt_id">{t('govtIdDoc')}</option>
+                  <option value="pcc">{t('pccDoc')}</option>
                   <option value="identity">{t('identityDoc')}</option>
                   <option value="address">{t('addressDoc')}</option>
                   <option value="skill_certificate">{t('skillCertificate')}</option>

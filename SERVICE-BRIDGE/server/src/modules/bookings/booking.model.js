@@ -14,6 +14,19 @@ const schema = new mongoose.Schema(
     cancelReason: { type: String, maxlength: 300 },
     reminder24hSentAt: { type: Date, default: null },
     reminder2hSentAt: { type: Date, default: null },
+    proLiveLocation: {
+      lat: { type: Number, default: null },
+      lng: { type: Number, default: null },
+      updatedAt: { type: Date, default: null },
+    },
+    sosAlerts: [
+      {
+        reason: { type: String, trim: true, maxlength: 200 },
+        lat: { type: Number, default: null },
+        lng: { type: Number, default: null },
+        triggeredAt: { type: Date, default: Date.now },
+      },
+    ],
     extraParts: [
       {
         title: { type: String, required: true, trim: true, maxlength: 120 },
