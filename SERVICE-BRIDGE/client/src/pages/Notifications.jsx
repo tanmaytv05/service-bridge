@@ -27,7 +27,7 @@ export default function Notifications() {
           <div className="card" key={n._id} style={n.readAt ? {} : { borderLeft: '4px solid var(--g)' }}>
             <strong>{n.title}</strong>
             {n.body && <span>{n.body}</span>}
-            <small>{new Date(n.createdAt).toLocaleString()} {n.link && <>· <Link to={n.link}>{t('openLink')}</Link></>}</small>
+            <small>{new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })} {n.link && <>· <Link to={n.link}>{t('openLink')}</Link></>}</small>
           </div>
         ))}
       </div>

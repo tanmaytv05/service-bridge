@@ -28,15 +28,21 @@ export default function NotificationBell() {
       timer = setTimeout(() => setToast(null), 6500);
 
       // Show native mobile/browser popup when permission is granted
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
-        navigator.serviceWorker.ready
-          .then((reg) => reg.showNotification(payload.title || 'ServiceBridge', {
-            body: payload.body || 'You have a new update.',
-            icon: '/icon-192.png',
-            badge: '/icon-192.png',
-            data: { url: payload.link || '/notifications' },
-          }))
-          .catch(() => {});
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const title = payload.title || 'ServiceBridge';
+        const opts = {
+          body: payload.body || 'You have a new update.',
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          data: { url: payload.link || '/notifications' },
+        };
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.ready
+            .then((reg) => reg.showNotification(title, opts))
+            .catch(() => { try { new Notification(title, opts); } catch {} });
+        } else {
+          try { new Notification(title, opts); } catch {}
+        }
       }
     };
 
@@ -50,13 +56,33 @@ export default function NotificationBell() {
     };
   }, []);
 
-  // Prompt mobile customers & professionals once if browser notification permission hasn't been decided
+  // Prompt mobile users (customer, professional, admin) once if browser notification permission hasn't been decided,
+  // and auto-sync push subscription if permission was already granted.
   useEffect(() => {
-    if (!user || !['customer', 'professional'].includes(user.role)) return;
-    const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    if (!user || !['customer', 'professional', 'admin'].includes(user.role)) return;
+    const isMobileUa = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isNarrowTouch = Boolean(window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 820);
+    const isMobile = isMobileUa || isNarrowTouch;
     const dismissed = sessionStorage.getItem('sb_push_prompt_dismissed') === '1';
     if (isMobile && !dismissed && typeof Notification !== 'undefined' && Notification.permission === 'default') {
       setAskPush(true);
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && 'serviceWorker' in navigator && 'PushManager' in window) {
+      (async () => {
+        try {
+          const cfg = (await api.get('/notifications/push/config')).data.data;
+          if (!cfg.configured || !cfg.publicKey) return;
+          const reg = await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            const pad = '='.repeat((4 - (cfg.publicKey.length % 4)) % 4);
+            const raw = atob((cfg.publicKey + pad).replace(/-/g, '+').replace(/_/g, '/'));
+            const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+            sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+          }
+          await api.post('/notifications/push/subscription', sub.toJSON());
+        } catch {}
+      })();
     }
   }, [user]);
 
