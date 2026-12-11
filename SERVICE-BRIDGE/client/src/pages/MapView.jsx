@@ -1,14 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 export default function MapView({ center, items = [] }) {
   const ref = useRef(null);
+  const mapRef = useRef(null);
+  const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  const [interactive, setInteractive] = useState(!isTouch);
 
   useEffect(() => {
     if (!ref.current || center?.lat == null || center?.lng == null) return;
 
-    const map = L.map(ref.current).setView([center.lat, center.lng], 13);
+    const map = L.map(ref.current, {
+      scrollWheelZoom: false,
+      dragging: !isTouch,
+      touchZoom: !isTouch,
+    }).setView([center.lat, center.lng], 13);
+    mapRef.current = map;
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
@@ -48,9 +57,45 @@ export default function MapView({ center, items = [] }) {
     });
 
     return () => {
+      mapRef.current = null;
       map.remove();
     };
-  }, [center?.lat, center?.lng, items]);
+  }, [center?.lat, center?.lng, items, isTouch]);
 
-  return <div ref={ref} style={{ height: 360, borderRadius: 16, overflow: 'hidden', zIndex: 0 }} />;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (interactive) {
+      map.dragging.enable();
+      map.touchZoom.enable();
+    } else {
+      map.dragging.disable();
+      map.touchZoom.disable();
+    }
+  }, [interactive]);
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <div ref={ref} style={{ height: 360, borderRadius: 16, overflow: 'hidden', zIndex: 0 }} />
+      {isTouch && (
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => setInteractive((v) => !v)}
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 10,
+            zIndex: 400,
+            minHeight: 34,
+            padding: '5px 11px',
+            fontSize: 12,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+          }}
+        >
+          {interactive ? 'Lock map to scroll' : 'Move map'}
+        </button>
+      )}
+    </div>
+  );
 }
