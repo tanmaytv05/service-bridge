@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
@@ -8,7 +8,7 @@ import '../phase2.css';
 
 export default function NewRequest() {
   const nav = useNavigate();
-  const { t } = useLang();
+  const { t, tCat } = useLang();
   const [params] = useSearchParams();
   const initCat = params.get('category') || '';
   const initService = params.get('service') || '';
@@ -22,8 +22,59 @@ export default function NewRequest() {
   const [gps, setGps] = useState(null);
   const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '', photoData: '' });
   const [error, setError] = useState('');
+  const [cameraOn, setCameraOn] = useState(false);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const galleryRef = useRef(null);
+
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   useEffect(() => { api.get('/categories').then((r) => setCats(r.data.data.items)); }, []);
+  useEffect(() => () => streamRef.current?.getTracks().forEach((tr) => tr.stop()), []);
+  useEffect(() => {
+    if (cameraOn && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => setError('Allow camera access, then try again.'));
+    }
+  }, [cameraOn]);
+
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach((tr) => tr.stop());
+    streamRef.current = null;
+    setCameraOn(false);
+  }
+
+  async function openCamera() {
+    setError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      return setError('Live camera is unavailable here. Use Choose from Gallery instead.');
+    }
+    try {
+      stopCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      streamRef.current = stream;
+      setCameraOn(true);
+    } catch {
+      setError('Could not open camera. Check browser camera permission or choose from gallery.');
+    }
+  }
+
+  function capturePhoto() {
+    const video = videoRef.current;
+    if (!video?.videoWidth) return setError('Wait for camera preview to appear, then capture.');
+    const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    let q = 0.88;
+    let data = canvas.toDataURL('image/webp', q);
+    while (data.length > 320000 && q > 0.5) {
+      q -= 0.1;
+      data = canvas.toDataURL('image/webp', q);
+    }
+    setF((prev) => ({ ...prev, photoData: data }));
+    stopCamera();
+  }
 
   const onPhotoPick = async (file) => {
     if (!file) return;
@@ -52,24 +103,52 @@ export default function NewRequest() {
     <main className="wrap narrow">
       <h1>{t('newRequest')}</h1>
       <form className="card" onSubmit={submit}>
-        <label>{t('servicesHeading')}<select value={f.category} onChange={set('category')} required><option value="">Choose…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></label>
+        <label>{t('servicesHeading')}<select value={f.category} onChange={set('category')} required><option value="">Choose…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{tCat(c.slug, c.name)}</option>)}</select></label>
         <label>{t('describeProblem')}<input value={f.description} onChange={set('description')} required /></label>
         <label>{t('address')}<input value={f.address} onChange={set('address')} required /></label>
         <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
-        <button type="button" className="btn ghost" onClick={useGps}>{gps ? t('useMyLocation') : t('useMyLocation')}</button>
+        <button type="button" className="btn ghost" onClick={useGps}>{t('useMyLocation')}</button>
         <label>{t('preferredDate')}<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
         <label>{t('preferredTime')}<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
         <label>{t('urgency')}<select value={f.urgency} onChange={set('urgency')}><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>
         <label>{t('extraInstructions')}<input value={f.instructions} onChange={set('instructions')} /></label>
-        <label>{t('photoOfIssue')}
-          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onPhotoPick(e.target.files?.[0])} />
-        </label>
-        {f.photoData && (
-          <div className="row" style={{ gap: 10, alignItems: 'center' }}>
-            <img src={f.photoData} alt="Issue preview" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--bd)' }} />
-            <button type="button" className="btn ghost" onClick={() => setF({ ...f, photoData: '' })}>Remove photo</button>
+
+        <div style={{ display: 'grid', gap: 8 }}>
+          <strong style={{ fontSize: 14, color: '#526963' }}>{t('photoOfIssue')}</strong>
+          <div className="row" style={{ gap: 8 }}>
+            {!cameraOn && (
+              <button type="button" className="btn ghost" onClick={openCamera}>
+                {t('openCamera')}
+              </button>
+            )}
+            <button type="button" className="btn ghost" onClick={() => galleryRef.current?.click()}>
+              {t('chooseGallery')}
+            </button>
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              style={{ display: 'none' }}
+              onChange={(e) => onPhotoPick(e.target.files?.[0])}
+            />
           </div>
-        )}
+          {cameraOn && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', maxWidth: 360, borderRadius: 12, background: '#111' }} />
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn" onClick={capturePhoto}>{t('capturePhoto')}</button>
+                <button type="button" className="btn ghost" onClick={stopCamera}>{t('closeCamera')}</button>
+              </div>
+            </div>
+          )}
+          {f.photoData && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <img src={f.photoData} alt="Issue preview" style={{ width: '100%', maxWidth: 320, maxHeight: 240, objectFit: 'contain', background: '#f3f6f4', borderRadius: 10, border: '1px solid var(--bd)' }} />
+              <button type="button" className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setF({ ...f, photoData: '' })}>{t('removePhoto')}</button>
+            </div>
+          )}
+        </div>
+
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn">{t('postRequest')}</button>
         <small>Your address is shared only with the professional you book.</small>

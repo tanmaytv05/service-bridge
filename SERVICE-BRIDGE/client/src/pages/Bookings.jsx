@@ -144,7 +144,7 @@ function BookingCard({ b, role, reload }) {
     <div className="card">
       <strong>{b.requestId?.category}</strong> <span className={`badge ${b.status === 'CANCELLED' ? 'rejected' : b.status === 'COMPLETED' ? '' : 'pending'}`}>{b.status.replace('_', ' ')}</span>
       <span>{b.requestId?.description}</span>
-      {b.requestId?.photoData && <img src={b.requestId.photoData} alt="Reported issue" style={{ width: 200, maxWidth: '100%', borderRadius: 10, margin: '6px 0', display: 'block' }} />}
+      {b.requestId?.photoData && <img src={b.requestId.photoData} alt="Reported issue" style={{ width: '100%', maxWidth: 260, maxHeight: 220, objectFit: 'contain', background: '#f3f6f4', borderRadius: 10, border: '1px solid var(--bd)', margin: '6px 0', display: 'block' }} />}
       <span>₹{b.amountPaise / 100} · {b.requestId?.preferredDate} {b.requestId?.preferredTime}</span>
       {role === 'customer' ? <small>Professional: {b.professionalId?.userId?.name}</small> : <small>Customer: {b.customerId?.name} · {b.requestId?.address}</small>}
 

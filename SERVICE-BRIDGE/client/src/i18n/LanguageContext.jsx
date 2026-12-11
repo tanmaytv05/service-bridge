@@ -421,6 +421,8 @@ const DICT = {
     saveDocChanges: 'Save document changes',
     docUpdated: 'Document updated',
     docDeleted: 'Document deleted',
+    chooseGallery: 'Choose from Gallery',
+    removePhoto: 'Remove photo',
   },
   kn: {
     // Nav & Sidebar
@@ -840,6 +842,8 @@ const DICT = {
     saveDocChanges: 'ದಾಖಲೆ ಬದಲಾವಣೆ ಉಳಿಸಿ',
     docUpdated: 'ದಾಖಲೆ ನವೀಕರಿಸಲಾಗಿದೆ',
     docDeleted: 'ದಾಖಲೆ ಅಳಿಸಲಾಗಿದೆ',
+    chooseGallery: 'ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ',
+    removePhoto: 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ',
   },
   hi: {
     // Nav & Sidebar
@@ -1259,6 +1263,8 @@ const DICT = {
     saveDocChanges: 'दस्तावेज़ परिवर्तन सहेजें',
     docUpdated: 'दस्तावेज़ अपडेट किया गया',
     docDeleted: 'दस्तावेज़ हटाया गया',
+    chooseGallery: 'गैलरी से चुनें',
+    removePhoto: 'फ़ोटो हटाएं',
   },
 };
 

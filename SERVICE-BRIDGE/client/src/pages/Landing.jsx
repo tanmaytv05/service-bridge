@@ -89,14 +89,42 @@ export default function Landing() {
             </div>
           </div>
 
-          <aside className="hero-panel" aria-label={t('howItWorks')}>
-            <h3>{user?.role === 'professional' ? t('yourWorkflow') : t('howItWorks')}</h3>
-            {activeSteps.map(([title], idx) => (
-              <div className="hero-panel-item" key={idx}>
-                <span className="hero-panel-dot">{idx + 1}</span>
-                <span>{title}</span>
-              </div>
-            ))}
+          <aside className="hero-panel" aria-label={user?.role === 'admin' ? t('adminConsole') : t('howItWorks')}>
+            {user?.role === 'admin' ? (
+              <>
+                <h3>{t('adminConsole')}</h3>
+                {[
+                  ['/admin', t('proManagement')],
+                  ['/admin/categories', t('serviceCategories')],
+                  ['/admin/video', t('interviewTitle')],
+                  ['/admin/payments', t('paymentsPayouts')],
+                  ['/admin/analytics', t('analytics')],
+                ].map(([to, label], idx) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="hero-panel-item"
+                    style={{ textDecoration: 'none', justifyContent: 'space-between' }}
+                  >
+                    <span className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
+                      <span className="hero-panel-dot">{idx + 1}</span>
+                      <span>{label}</span>
+                    </span>
+                    <span>→</span>
+                  </Link>
+                ))}
+              </>
+            ) : (
+              <>
+                <h3>{user?.role === 'professional' ? t('yourWorkflow') : t('howItWorks')}</h3>
+                {activeSteps.map(([title], idx) => (
+                  <div className="hero-panel-item" key={idx}>
+                    <span className="hero-panel-dot">{idx + 1}</span>
+                    <span>{title}</span>
+                  </div>
+                ))}
+              </>
+            )}
           </aside>
         </div>
       </section>
