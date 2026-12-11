@@ -28,12 +28,14 @@ export const getMe = asyncHandler(async (req, res) => {
 
 export const saveAadhaar = asyncHandler(async (req, res) => {
   const { aadhaarNumber } = req.body;
-  if (!isAadhaarChecksumValid(aadhaarNumber)) throw new ApiError(400, 'Aadhaar number is not checksum-valid. Check the digits and try again.');
+  if (!isAadhaarChecksumValid(aadhaarNumber)) throw new ApiError(400, 'Invalid Aadhaar number. Check the 12 digits and try again.');
   const fingerprint = fingerprintAadhaar(aadhaarNumber);
   const profile = await Professional.findOne({ userId: req.user._id }).select('+aadhaarFingerprint');
   if (!profile) throw new ApiError(400, 'Save your professional profile first');
-  if (!EDITABLE.includes(profile.status)) throw new ApiError(409, 'Aadhaar details cannot be changed in the current application status');
-  if (profile?.aadhaarStatus === 'approved') throw new ApiError(409, 'Your Aadhaar check is already approved and cannot be changed');
+  if (['suspended', 'removed'].includes(profile.status)) throw new ApiError(409, 'Aadhaar details cannot be changed in the current account status');
+  const canUpdateAadhaar = EDITABLE.includes(profile.status) || profile.aadhaarStatus === 'rejected' || profile.docChangeRequested;
+  if (!canUpdateAadhaar) throw new ApiError(409, 'Aadhaar details cannot be changed in the current application status');
+  if (profile?.aadhaarStatus === 'approved' && !profile.docChangeRequested) throw new ApiError(409, 'Your Aadhaar verification is already approved and cannot be changed');
   const duplicate = await Professional.exists({ aadhaarFingerprint: fingerprint, _id: { $ne: profile._id } });
   if (duplicate) throw new ApiError(409, 'This Aadhaar number is already linked to another account');
   let updated;
@@ -49,8 +51,8 @@ export const saveAadhaar = asyncHandler(async (req, res) => {
   }
   await notifyAdmins({
     type: 'verification',
-    title: 'Aadhaar check awaiting review',
-    body: `${req.user.name} submitted an Aadhaar check. Review the last four digits and camera photo.`,
+    title: 'Aadhaar verification awaiting review',
+    body: `${req.user.name} submitted Aadhaar details. Review the last four digits and uploaded documents.`,
     link: '/admin',
   });
   res.json({ success: true, data: { aadhaarLast4: updated.aadhaarLast4, aadhaarChecksumValid: updated.aadhaarChecksumValid, aadhaarStatus: updated.aadhaarStatus } });

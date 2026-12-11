@@ -178,17 +178,18 @@ export default function ProfessionalSetup() {
       setAadhaarNumber('');
       setAadhaarConsent(false);
       await load();
-      setMsg({ type: 'ok', text: 'Aadhaar checksum passed and the check was sent to the admin. The full number was not saved.' });
+      setMsg({ type: 'ok', text: 'Aadhaar details verified and sent for admin review. The full number was not saved.' });
     } catch (e) {
       const text = errorText(e);
       setMsg({ type: 'error', text });
-      showAlertPopup(text, 'Aadhaar Check');
+      showAlertPopup(text, 'Aadhaar Verification');
     }
   }
 
   if (!data) return <p className="center">Loading…</p>;
   const p = data.profile;
   const editable = !p || EDITABLE.includes(p.status);
+  const aadhaarEditable = !!p && (editable || p.aadhaarStatus === 'rejected' || Boolean(p.docChangeRequested)) && (p.aadhaarStatus !== 'approved' || Boolean(p.docChangeRequested));
   const photoEditable = !!p && (editable || (p.addedByAdmin && p.status === 'approved' && !p.livePhotoCapturedAt));
   const docsEditable = !!p && (!['approved', 'suspended', 'removed'].includes(p.status) || Boolean(p.docChangeRequested));
 
@@ -227,9 +228,9 @@ export default function ProfessionalSetup() {
         <h2>{t('stepAadhaarCheck')}</h2>
         <div className="card">
           <p>{t('aadhaarDemoNote')}</p>
-          <p>{t('status')}: <span className={`badge ${p.aadhaarStatus === 'approved' ? '' : p.aadhaarStatus === 'rejected' ? 'rejected' : 'pending'}`}>{(p.aadhaarStatus || 'not_submitted').replace('_', ' ')}</span>{p.aadhaarLast4 && <> · {t('lastFourDigits')}: <strong>•••• {p.aadhaarLast4}</strong></>} · {t('checksumLabel')}: {p.aadhaarLast4 ? (p.aadhaarChecksumValid ? t('valid') : t('invalid')) : t('notChecked')}</p>
+          <p>{t('status')}: <span className={`badge ${p.aadhaarStatus === 'approved' ? '' : p.aadhaarStatus === 'rejected' ? 'rejected' : 'pending'}`}>{(p.aadhaarStatus || 'not_submitted').replace('_', ' ')}</span>{p.aadhaarLast4 && <> · {t('lastFourDigits')}: <strong>•••• {p.aadhaarLast4}</strong></>}</p>
           {p.aadhaarReviewNote && <p>{t('adminNote')}: {p.aadhaarReviewNote}</p>}
-          {editable && p.aadhaarStatus !== 'approved' && <form onSubmit={submitAadhaar} style={{ display: 'grid', gap: 10 }}>
+          {aadhaarEditable && <form onSubmit={submitAadhaar} style={{ display: 'grid', gap: 10 }}>
             <label>{t('demoAadhaarLabel')}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} pattern="[0-9]{12}" value={aadhaarNumber} onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))} required /></label>
             <label className="checks"><input type="checkbox" checked={aadhaarConsent} onChange={(e) => setAadhaarConsent(e.target.checked)} required />{t('aadhaarConsentText')}</label>
             <button className="btn ghost" disabled={aadhaarNumber.length !== 12 || !aadhaarConsent}>{t('sendAadhaarReview')}</button>

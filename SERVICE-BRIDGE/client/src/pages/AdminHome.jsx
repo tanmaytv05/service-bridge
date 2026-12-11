@@ -127,12 +127,12 @@ export default function AdminHome() {
               <p>{sel.profile.userId?.email} · {sel.profile.userId?.phone}</p>
               <p><strong>Categories:</strong> {sel.profile.categories.join(', ')}<br /><strong>Skills:</strong> {sel.profile.skills.join(', ') || '-'}<br /><strong>Experience:</strong> {sel.profile.experienceYears} years<br /><strong>Areas:</strong> {sel.profile.serviceAreas.join(', ') || '-'}<br /><strong>About:</strong> {sel.profile.bio || '-'}</p>
               <section className="card" style={{ margin: '12px 0' }}>
-                <strong>Aadhaar check</strong>
-                <p>Status: {sel.profile.aadhaarStatus || 'not submitted'} · Last four digits: {sel.profile.aadhaarLast4 ? `•••• ${sel.profile.aadhaarLast4}` : 'not provided'} · Checksum: {sel.profile.aadhaarLast4 ? (sel.profile.aadhaarChecksumValid ? 'valid' : 'invalid') : 'not checked'}</p>
+                <strong>Aadhaar verification</strong>
+                <p>Status: {sel.profile.aadhaarStatus || 'not submitted'} · Last four digits: {sel.profile.aadhaarLast4 ? `•••• ${sel.profile.aadhaarLast4}` : 'not provided'}</p>
                 {sel.profile.aadhaarReviewNote && <p>Previous admin note: {sel.profile.aadhaarReviewNote}</p>}
                 {sel.profile.aadhaarStatus === 'pending' && <>
                   <label>Review note (required)<input value={aadhaarNote} onChange={(e) => setAadhaarNote(e.target.value)} minLength={3} maxLength={300} /></label>
-                  <div className="row"><button className="btn" disabled={aadhaarNote.trim().length < 3} onClick={() => reviewAadhaar('approve')}>Approve Aadhaar check</button><button className="btn ghost" disabled={aadhaarNote.trim().length < 3} onClick={() => reviewAadhaar('reject')}>Reject Aadhaar check</button></div>
+                  <div className="row"><button className="btn" disabled={aadhaarNote.trim().length < 3} onClick={() => reviewAadhaar('approve')}>Approve Aadhaar</button><button className="btn ghost" disabled={aadhaarNote.trim().length < 3} onClick={() => reviewAadhaar('reject')}>Reject Aadhaar</button></div>
                 </>}
               </section>
               <p><strong>Live photo:</strong></p>
