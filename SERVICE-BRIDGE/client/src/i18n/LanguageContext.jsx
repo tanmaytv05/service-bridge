@@ -424,6 +424,7 @@ const DICT = {
     chooseGallery: 'Choose from Gallery',
     removePhoto: 'Remove photo',
     clearAll: 'Clear all',
+    tapToZoom: 'Click image to view full resolution',
   },
   kn: {
     // Nav & Sidebar
@@ -846,6 +847,7 @@ const DICT = {
     chooseGallery: 'ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ',
     removePhoto: 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ',
     clearAll: 'ಎಲ್ಲವನ್ನು ತೆರವುಗೊಳಿಸಿ',
+    tapToZoom: 'ಪೂರ್ಣ ಚಿತ್ರವನ್ನು ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ',
   },
   hi: {
     // Nav & Sidebar
@@ -1268,6 +1270,7 @@ const DICT = {
     chooseGallery: 'गैलरी से चुनें',
     removePhoto: 'फ़ोटो हटाएं',
     clearAll: 'सभी साफ़ करें',
+    tapToZoom: 'पूरा स्पष्ट फ़ोटो देखने के लिए क्लिक करें',
   },
 };
 

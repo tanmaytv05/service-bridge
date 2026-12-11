@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import PhotoViewerModal from '../components/PhotoViewerModal.jsx';
 import '../phase2.css';
 
 export default function RequestDetail() {
@@ -22,7 +23,7 @@ export default function RequestDetail() {
       <h1>{item.category} <span className="badge">{item.status}</span></h1>
       <div className="card">
         <p>{item.description}</p>
-        {item.photoData && <img src={item.photoData} alt="Uploaded issue" style={{ width: 220, maxWidth: '100%', borderRadius: 10, marginBottom: 8, display: 'block' }} />}
+        <PhotoViewerModal src={item.photoData} alt="Uploaded issue" style={{ width: 240, maxWidth: '100%', maxHeight: 220, marginBottom: 8 }} />
         <small>{item.address} · {item.preferredDate} {item.preferredTime} · {item.urgency}</small>
       </div>
       {msg && <p className="error" role="alert">{msg}</p>}

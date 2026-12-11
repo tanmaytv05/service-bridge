@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import PhotoViewerModal from '../components/PhotoViewerModal.jsx';
 import '../phase2.css';
 
 function QuoteForm({ requestId, onDone }) {
@@ -40,7 +41,7 @@ export default function ProfessionalRequests() {
           <div className="card" key={i.id}>
             <strong>{i.category}</strong> {i.urgency !== 'normal' && <span className="badge rejected">{i.urgency}</span>}
             <span>{i.description}</span>
-            {i.photoData && <img src={i.photoData} alt="Customer issue" style={{ width: '100%', maxHeight: 240, objectFit: 'contain', background: '#f3f6f4', borderRadius: 10, border: '1px solid var(--bd)', margin: '6px 0' }} />}
+            <PhotoViewerModal src={i.photoData} alt="Customer issue" style={{ width: '100%', maxHeight: 240, margin: '6px 0' }} />
             <small>{i.preferredDate} {i.preferredTime} · {i.distanceKm} km away</small>
             {i.myQuotation ? <span className="badge">You quoted ₹{i.myQuotation.price} ({i.myQuotation.status})</span> : <QuoteForm requestId={i.id} onDone={load} />}
           </div>
