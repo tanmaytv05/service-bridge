@@ -18,6 +18,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   useEffect(() => {
@@ -101,7 +102,14 @@ export default function Register() {
           </datalist>
         </label>
         {form.role === 'customer' && <label>{t('referFriend')} (optional)<input value={form.referralCode} onChange={set('referralCode')} autoCapitalize="characters" maxLength={16} placeholder="Code" /></label>}
-        <label>{t('password')}<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required /></label>
+        <label>{t('password')}
+          <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <input type={showPwd ? 'text' : 'password'} value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required style={{ flex: 1 }} />
+            <button type="button" className="btn ghost" onClick={() => setShowPwd((v) => !v)} style={{ flexShrink: 0, padding: '0 12px', fontSize: 13 }}>
+              {showPwd ? t('hidePwd') : t('showPwd')}
+            </button>
+          </div>
+        </label>
         <small>Use at least 8 characters, including a letter and a number.</small>
         <div className="row" style={{ alignItems: 'flex-start', gap: 9 }}>
           <input type="checkbox" checked={form.acceptedTerms} onChange={(e) => setForm({ ...form, acceptedTerms: e.target.checked })} required aria-label="Agree to Terms and Conditions" style={{ width: 18, minHeight: 18, marginTop: 3 }} />

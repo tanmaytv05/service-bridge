@@ -17,6 +17,7 @@ export default function Login() {
   const [resetMode, setResetMode] = useState(false);
   const [resetOtpSent, setResetOtpSent] = useState(false);
   const [newPassword, setNewPassword] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
   const [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -150,13 +151,19 @@ export default function Login() {
         {!resetMode && !isPhoneInput && !otpSent && (
           <>
             <label>{t('password')}
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
+              <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                <input
+                  type={showPwd ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                  style={{ flex: 1 }}
+                />
+                <button type="button" className="btn ghost" onClick={() => setShowPwd((v) => !v)} style={{ flexShrink: 0, padding: '0 12px', fontSize: 13 }}>
+                  {showPwd ? t('hidePwd') : t('showPwd')}
+                </button>
+              </div>
             </label>
             <div style={{ textAlign: 'right', marginTop: -6 }}>
               <button
@@ -190,15 +197,21 @@ export default function Login() {
         )}
         {resetMode && resetOtpSent && (
           <label>{t('newPassword')}
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              minLength={8}
-              maxLength={72}
-              autoComplete="new-password"
-              required
-            />
+            <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                required
+                style={{ flex: 1 }}
+              />
+              <button type="button" className="btn ghost" onClick={() => setShowPwd((v) => !v)} style={{ flexShrink: 0, padding: '0 12px', fontSize: 13 }}>
+                {showPwd ? t('hidePwd') : t('showPwd')}
+              </button>
+            </div>
             <small>At least 8 characters with a letter and a number.</small>
           </label>
         )}

@@ -436,6 +436,8 @@ const DICT = {
     permanentDeleteBtn: 'Delete removed account',
     allowLocationTitle: 'Allow live location access?',
     allowLocationDesc: 'Let ServiceBridge use your current GPS location to auto-fill your service address and match nearby professionals.',
+    showPwd: 'Show',
+    hidePwd: 'Hide',
   },
   kn: {
     // Nav & Sidebar
@@ -870,6 +872,8 @@ const DICT = {
     permanentDeleteBtn: 'ತೆಗೆದುಹಾಕಿದ ಖಾತೆಯನ್ನು ಅಳಿಸಿ',
     allowLocationTitle: 'ಲೈವ್ ಸ್ಥಳ (GPS) ಅನುಮತಿಸುವಿರಾ?',
     allowLocationDesc: 'ನಿಮ್ಮ ವಿಳಾಸವನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿ ಮಾಡಲು ಮತ್ತು ಹತ್ತಿರದ ತಜ್ಞರನ್ನು ಹುಡುಕಲು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಲು ಅನುಮತಿಸಿ.',
+    showPwd: 'ತೋರಿಸಿ',
+    hidePwd: 'ಮರೆಮಾಡಿ',
   },
   hi: {
     // Nav & Sidebar
@@ -1304,6 +1308,8 @@ const DICT = {
     permanentDeleteBtn: 'हटाया गया खाता हटाएं',
     allowLocationTitle: 'लाइव लोकेशन (GPS) की अनुमति दें?',
     allowLocationDesc: 'अपना सेवा पता अपने आप भरने और पास के पेशेवरों से जुड़ने के लिए अपनी वर्तमान लोकेशन का उपयोग करने दें।',
+    showPwd: 'दिखाएं',
+    hidePwd: 'छिपाएं',
   },
 };
 
