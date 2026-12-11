@@ -41,7 +41,7 @@ export default function AdminHome() {
     catch (e) { setMsg(errorText(e)); }
   }
   async function remove() {
-    if (!sel || !window.confirm(`Remove ${sel.profile.userId?.name} from ServiceBridge?`)) return;
+    if (!sel || !window.confirm(`Remove ${sel.profile.userId?.name || 'this professional'} from ServiceBridge?`)) return;
     setMsg('');
     try { const r = await api.delete(`/admin/professionals/${sel.profile._id}`, { data: { reason: removeReason } }); await open(sel.profile._id); await loadList(); setMsg(`Professional removed. ${r.data.data.rejectedQuotationCount} open quotation(s) rejected.`); }
     catch (e) { setMsg(errorText(e)); }
@@ -101,7 +101,7 @@ export default function AdminHome() {
               <p style={{ margin: 0, color: 'var(--mut)' }}>{t('noProsWithStatus')}</p>
             </div>
           )}
-          {items.map((i) => <button key={i._id} className={`item ${sel?.profile._id === i._id ? 'on' : ''}`} onClick={() => open(i._id)}><strong>{i.userId?.name}</strong>{i.addedByAdmin && <small> · Added by admin</small>}<br /><small>{i.categories.join(', ')} · {i.city}</small></button>)}
+          {items.map((i) => <button key={i._id} className={`item ${sel?.profile._id === i._id ? 'on' : ''}`} onClick={() => open(i._id)}><strong>{i.userId?.name || 'Unnamed account'}</strong>{i.addedByAdmin && <small> · Added by admin</small>}<br /><small>{i.categories.join(', ')} · {i.city}</small></button>)}
         </div>
         <div className="card">
           {!sel ? (
@@ -111,7 +111,7 @@ export default function AdminHome() {
             </div>
           ) : (
             <>
-              <h2 style={{ margin: 0 }}>{sel.profile.userId?.name} <span className={`badge ${sel.profile.status}`}>{sel.profile.status.replace('_', ' ')}</span></h2>
+              <h2 style={{ margin: 0 }}>{sel.profile.userId?.name || 'Unnamed account'} <span className={`badge ${sel.profile.status}`}>{sel.profile.status.replace('_', ' ')}</span></h2>
               {sel.profile.addedByAdmin && <p><strong>Added by admin</strong></p>}
               <p>{sel.profile.userId?.email} · {sel.profile.userId?.phone}</p>
               <p><strong>Categories:</strong> {sel.profile.categories.join(', ')}<br /><strong>Skills:</strong> {sel.profile.skills.join(', ') || '-'}<br /><strong>Experience:</strong> {sel.profile.experienceYears} years<br /><strong>Areas:</strong> {sel.profile.serviceAreas.join(', ') || '-'}<br /><strong>About:</strong> {sel.profile.bio || '-'}</p>

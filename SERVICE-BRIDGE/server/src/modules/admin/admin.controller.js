@@ -114,13 +114,16 @@ export const removeProfessional = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'This professional has active bookings. Complete or cancel them before removal.');
   }
   const user = await User.findById(p.userId);
-  if (!user) throw new ApiError(409, 'Professional account was not found');
   p.status = 'removed';
   p.removalReason = parsed.data.reason;
   p.reviewedBy = req.user._id;
   p.reviewedAt = new Date();
-  user.status = 'removed';
-  await Promise.all([p.save(), user.save()]);
+  if (user) {
+    user.status = 'removed';
+    await Promise.all([p.save(), user.save()]);
+  } else {
+    await p.save();
+  }
   const rejected = await Quotation.updateMany({ professionalId: p._id, status: 'submitted' }, { $set: { status: 'rejected' } });
   await AuditLog.create({ adminId: req.user._id, action: 'professional_removed', targetType: 'Professional', targetId: p._id, reason: parsed.data.reason });
   res.json({ success: true, data: { profile: p, rejectedQuotationCount: rejected.modifiedCount } });
