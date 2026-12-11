@@ -52,8 +52,8 @@ export default function Login() {
           const d = r.data.data;
           setResetOtpSent(true);
           if (d.delivery === 'email') setInfo('Reset OTP sent to your email address.');
-          else if (d.delivery === 'email+echo') { setInfo(`Reset OTP sent to your email. Enter OTP: ${d.devOtp}`); showOtpPopup(d.devOtp); }
-          else { setInfo(`Enter OTP: ${d.devOtp}`); showOtpPopup(d.devOtp); }
+          else if (d.delivery === 'email+echo') { setInfo('Reset OTP sent. Check your notification.'); showOtpPopup(d.devOtp); }
+          else { setInfo('Reset OTP sent. Check your notification.'); showOtpPopup(d.devOtp); }
         } else {
           const r = await api.post('/auth/reset-password', { email: trimmed, otp, newPassword });
           setResetMode(false);
@@ -83,8 +83,8 @@ export default function Login() {
           setOtpSent(true);
           if (data.delivery === 'sms') setInfo('OTP sent via SMS to your mobile number.');
           else if (data.delivery === 'email') setInfo('OTP sent to your registered email address.');
-          else if (data.delivery === 'email+echo') { setInfo(`OTP sent to your registered email. Enter OTP: ${data.devOtp}`); showOtpPopup(data.devOtp); }
-          else { setInfo(`Enter OTP: ${data.devOtp}`); showOtpPopup(data.devOtp); }
+          else if (data.delivery === 'email+echo') { setInfo('OTP sent. Check your notification.'); showOtpPopup(data.devOtp); }
+          else { setInfo('OTP sent. Check your notification.'); showOtpPopup(data.devOtp); }
         } else {
           const u = await verifyLoginOtp({ phone: trimmed, otp });
           nav(`/${u.role}`);
@@ -107,7 +107,7 @@ export default function Login() {
       if (!otpSent) {
         const data = await login({ email: trimmed, password });
         setOtpSent(true);
-        setInfo(data.delivery === 'email' ? 'OTP sent to your email address.' : `Enter OTP: ${data.devOtp}`);
+        setInfo(data.delivery === 'email' ? 'OTP sent to your email address.' : 'OTP sent. Check your notification.');
         if (data.devOtp) showOtpPopup(data.devOtp);
       } else {
         const u = await verifyEmailOtp({ email: trimmed, otp });
