@@ -434,6 +434,8 @@ const DICT = {
     permanentDeleteTitle: 'Permanently delete removed account',
     permanentDeleteDesc: 'This permanently deletes this removed professional profile and its verification documents.',
     permanentDeleteBtn: 'Delete removed account',
+    allowLocationTitle: 'Allow live location access?',
+    allowLocationDesc: 'Let ServiceBridge use your current GPS location to auto-fill your service address and match nearby professionals.',
   },
   kn: {
     // Nav & Sidebar
@@ -866,6 +868,8 @@ const DICT = {
     permanentDeleteTitle: 'ತೆಗೆದುಹಾಕಲಾದ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ',
     permanentDeleteDesc: 'ಇದು ತೆಗೆದುಹಾಕಲಾದ ತಜ್ಞರ ಪ್ರೊಫೈಲ್ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ.',
     permanentDeleteBtn: 'ತೆಗೆದುಹಾಕಿದ ಖಾತೆಯನ್ನು ಅಳಿಸಿ',
+    allowLocationTitle: 'ಲೈವ್ ಸ್ಥಳ (GPS) ಅನುಮತಿಸುವಿರಾ?',
+    allowLocationDesc: 'ನಿಮ್ಮ ವಿಳಾಸವನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿ ಮಾಡಲು ಮತ್ತು ಹತ್ತಿರದ ತಜ್ಞರನ್ನು ಹುಡುಕಲು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಲು ಅನುಮತಿಸಿ.',
   },
   hi: {
     // Nav & Sidebar
@@ -1298,6 +1302,8 @@ const DICT = {
     permanentDeleteTitle: 'हटाए गए खाते को स्थायी रूप से हटाएं',
     permanentDeleteDesc: 'यह हटाए गए पेशेवर प्रोफ़ाइल और उसके दस्तावेज़ों को स्थायी रूप से हटा देता है।',
     permanentDeleteBtn: 'हटाया गया खाता हटाएं',
+    allowLocationTitle: 'लाइव लोकेशन (GPS) की अनुमति दें?',
+    allowLocationDesc: 'अपना सेवा पता अपने आप भरने और पास के पेशेवरों से जुड़ने के लिए अपनी वर्तमान लोकेशन का उपयोग करने दें।',
   },
 };
 

@@ -23,6 +23,7 @@ export default function NewRequest() {
   const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '', photoData: '' });
   const [error, setError] = useState('');
   const [locBusy, setLocBusy] = useState(false);
+  const [askLoc, setAskLoc] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -32,6 +33,29 @@ export default function NewRequest() {
   useEffect(() => { api.get('/categories').then((r) => setCats(r.data.data.items)); }, []);
   useEffect(() => () => streamRef.current?.getTracks().forEach((tr) => tr.stop()), []);
   useEffect(() => {
+    if (!navigator.geolocation) return;
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' })
+        .then((res) => {
+          if (res.state === 'granted') useGps();
+          else if (res.state === 'prompt') setAskLoc(true);
+        })
+        .catch(() => setAskLoc(true));
+    } else {
+      setAskLoc(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (cameraOn && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => setError('Allow camera access, then try again.'));
+    }
+  }, [cameraOn]);
+
+  const allowLiveLocation = () => {
+    setAskLoc(false);
+    useGps();
+  };
     if (cameraOn && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
       videoRef.current.play().catch(() => setError('Allow camera access, then try again.'));
@@ -127,6 +151,16 @@ export default function NewRequest() {
   return (
     <main className="wrap narrow">
       <h1>{t('newRequest')}</h1>
+      {askLoc && (
+        <div className="card" role="dialog" aria-label={t('allowLocationTitle')} style={{ marginBottom: 14, borderLeft: '4px solid var(--g)' }}>
+          <strong>{t('allowLocationTitle')}</strong>
+          <small style={{ display: 'block', margin: '4px 0 10px' }}>{t('allowLocationDesc')}</small>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="btn" onClick={allowLiveLocation}>{t('allow')}</button>
+            <button type="button" className="btn ghost" onClick={() => setAskLoc(false)}>{t('notNow')}</button>
+          </div>
+        </div>
+      )}
       <form className="card" onSubmit={submit}>
         <label>{t('servicesHeading')}<select value={f.category} onChange={set('category')} required><option value="">Choose…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{tCat(c.slug, c.name)}</option>)}</select></label>
         <label>{t('describeProblem')}<input value={f.description} onChange={set('description')} required /></label>
