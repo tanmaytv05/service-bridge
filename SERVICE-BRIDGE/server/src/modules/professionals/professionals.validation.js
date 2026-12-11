@@ -18,14 +18,14 @@ export const documentSchema = z.object({
     .refine((v) => !v || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v), 'Upload a valid PNG, JPEG, or WebP photo/scan')
     .optional()
     .default(''),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Consent is required' }) }),
+  consent: z.boolean().refine((v) => v === true, 'Consent is required'),
 }).refine((d) => (d.documentRef && d.documentRef.length >= 2) || Boolean(d.photoData), {
   message: 'Upload a Government ID photo/xerox copy or enter a document label',
 });
 
 export const aadhaarSchema = z.object({
   aadhaarNumber: z.string().regex(/^\d{12}$/, 'Enter a 12-digit Aadhaar number'),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Consent is required' }) }),
+  consent: z.boolean().refine((v) => v === true, 'Consent is required'),
 });
 
 export const livePhotoSchema = z.object({
