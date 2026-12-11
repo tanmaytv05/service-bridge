@@ -22,6 +22,7 @@ export default function NewRequest() {
   const [gps, setGps] = useState(null);
   const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '', photoData: '' });
   const [error, setError] = useState('');
+  const [locBusy, setLocBusy] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -87,10 +88,34 @@ export default function NewRequest() {
     }
   };
 
-  const useGps = () => navigator.geolocation.getCurrentPosition(
-    (p) => setGps({ lat: p.coords.latitude, lng: p.coords.longitude }),
-    () => setError('Location permission denied. Using the city centre instead.')
-  );
+  const useGps = () => {
+    setError('');
+    setLocBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (p) => {
+        const lat = p.coords.latitude;
+        const lng = p.coords.longitude;
+        setGps({ lat, lng });
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.display_name) {
+              setF((prev) => ({ ...prev, address: data.display_name.slice(0, 300) }));
+            }
+          }
+        } catch {
+          // GPS coordinates still saved even if reverse geocoding is offline
+        } finally {
+          setLocBusy(false);
+        }
+      },
+      () => {
+        setLocBusy(false);
+        setError('Location permission denied. Using the city centre instead.');
+      }
+    );
+  };
 
   async function submit(e) {
     e.preventDefault(); setError('');
@@ -107,7 +132,7 @@ export default function NewRequest() {
         <label>{t('describeProblem')}<input value={f.description} onChange={set('description')} required /></label>
         <label>{t('address')}<input value={f.address} onChange={set('address')} required /></label>
         <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
-        <button type="button" className="btn ghost" onClick={useGps}>{t('useMyLocation')}</button>
+        <button type="button" className="btn ghost" disabled={locBusy} onClick={useGps}>{locBusy ? t('searching') : t('useMyLocation')}</button>
         <label>{t('preferredDate')}<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
         <label>{t('preferredTime')}<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
         <label>{t('urgency')}<select value={f.urgency} onChange={set('urgency')}><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>
