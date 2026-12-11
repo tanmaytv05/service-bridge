@@ -99,6 +99,56 @@ export default function ProfessionalSetup() {
   const [aadhaarConsent, setAadhaarConsent] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
   const [cats, setCats] = useState([]);
+  const [docCameraOn, setDocCameraOn] = useState(false);
+  const docVideoRef = useRef(null);
+  const docStreamRef = useRef(null);
+  const docGalleryRef = useRef(null);
+
+  function stopDocCamera() {
+    docStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+    docStreamRef.current = null;
+    setDocCameraOn(false);
+  }
+  useEffect(() => () => docStreamRef.current?.getTracks().forEach((tr) => tr.stop()), []);
+  useEffect(() => {
+    if (docCameraOn && docVideoRef.current && docStreamRef.current) {
+      docVideoRef.current.srcObject = docStreamRef.current;
+      docVideoRef.current.play().catch(() => setMsg({ type: 'error', text: 'Allow camera access, then try again.' }));
+    }
+  }, [docCameraOn]);
+
+  async function openDocCamera() {
+    setMsg({ type: '', text: '' });
+    if (!navigator.mediaDevices?.getUserMedia) {
+      return setMsg({ type: 'error', text: 'Camera is unavailable here. Use Choose from Gallery instead.' });
+    }
+    try {
+      stopDocCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      docStreamRef.current = stream;
+      setDocCameraOn(true);
+    } catch {
+      setMsg({ type: 'error', text: 'Could not open camera. Check permission or choose from gallery.' });
+    }
+  }
+
+  function captureDocPhoto() {
+    const video = docVideoRef.current;
+    if (!video?.videoWidth) return setMsg({ type: 'error', text: 'Wait for camera preview, then capture.' });
+    const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    let q = 0.88;
+    let out = canvas.toDataURL('image/webp', q);
+    while (out.length > 380000 && q > 0.5) {
+      q -= 0.1;
+      out = canvas.toDataURL('image/webp', q);
+    }
+    setDoc((prev) => ({ ...prev, photoData: out }));
+    stopDocCamera();
+  }
 
   async function load() {
     const d = (await api.get('/professionals/me')).data.data;
@@ -258,23 +308,50 @@ export default function ProfessionalSetup() {
                 </select>
               </label>
               <label>{t('demoReference')}<input value={doc.documentRef} onChange={(e) => setDoc({ ...doc, documentRef: e.target.value })} placeholder="e.g. Masked DL / PAN / Xerox copy" maxLength={60} /></label>
-              <label>{t('idPhotoUpload')}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const photoData = await compressImage(file);
-                      setDoc((prev) => ({ ...prev, photoData }));
-                    } catch (err) {
-                      setMsg({ type: 'error', text: err.message });
-                    }
-                  }}
-                />
-              </label>
-              {doc.photoData && <img src={doc.photoData} alt="ID preview" style={{ width: 200, maxWidth: '100%', borderRadius: 8, border: '1px solid var(--bd)' }} />}
+              <div style={{ display: 'grid', gap: 8 }}>
+                <strong style={{ fontSize: 14, color: '#526963' }}>{t('idPhotoUpload')}</strong>
+                <div className="row" style={{ gap: 8 }}>
+                  {!docCameraOn && (
+                    <button type="button" className="btn ghost" onClick={openDocCamera}>
+                      {t('openCamera')}
+                    </button>
+                  )}
+                  <button type="button" className="btn ghost" onClick={() => docGalleryRef.current?.click()}>
+                    {t('chooseGallery')}
+                  </button>
+                  <input
+                    ref={docGalleryRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const photoData = await compressImage(file);
+                        setDoc((prev) => ({ ...prev, photoData }));
+                      } catch (err) {
+                        setMsg({ type: 'error', text: err.message });
+                      }
+                    }}
+                  />
+                </div>
+                {docCameraOn && (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    <video ref={docVideoRef} autoPlay playsInline muted style={{ width: '100%', maxWidth: 360, borderRadius: 12, background: '#111' }} />
+                    <div className="row" style={{ gap: 8 }}>
+                      <button type="button" className="btn" onClick={captureDocPhoto}>{t('capturePhoto')}</button>
+                      <button type="button" className="btn ghost" onClick={stopDocCamera}>{t('closeCamera')}</button>
+                    </div>
+                  </div>
+                )}
+                {doc.photoData && (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    <img src={doc.photoData} alt="ID preview" style={{ width: '100%', maxWidth: 260, maxHeight: 200, objectFit: 'contain', background: '#f3f6f4', borderRadius: 8, border: '1px solid var(--bd)' }} />
+                    <button type="button" className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setDoc((prev) => ({ ...prev, photoData: '' }))}>{t('removePhoto')}</button>
+                  </div>
+                )}
+              </div>
               <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} required />{t('docConsentText')}</label>
               <div className="row">
                 <button className="btn ghost" disabled={!doc.consent || (!doc.photoData && doc.documentRef.trim().length < 2)}>
