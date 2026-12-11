@@ -6,6 +6,7 @@ const schema = new mongoose.Schema(
     adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     status: { type: String, enum: ['REQUESTED', 'LIVE', 'COMPLETED'], default: 'REQUESTED', index: true },
     result: { type: String, enum: ['PENDING', 'PASSED', 'FAILED'], default: 'PENDING' },
+    preferredSlot: { type: String, trim: true, maxlength: 80, default: '' },
     notes: { type: String, maxlength: 500 },
     startedAt: Date,
     endedAt: Date,

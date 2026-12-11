@@ -1,251 +1,202 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
-import { compressImage } from '../utils/compressImage.js';
-import ProfessionalLocation from './ProfessionalLocation.jsx';
-import VideoVerificationCard from './VideoVerificationCard.jsx';
 import '../phase2.css';
 
-const split = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
-const EDITABLE = ['pending', 'rejected'];
-
-function CameraPhoto({ profile, canCapture, onSaved, setMessage }) {
-  const { t } = useLang();
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const [cameraOn, setCameraOn] = useState(false);
-  const [preview, setPreview] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  function stopCamera() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-    setCameraOn(false);
-  }
-  useEffect(() => () => streamRef.current?.getTracks().forEach((track) => track.stop()), []);
-  useEffect(() => {
-    if (cameraOn && videoRef.current && streamRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-      videoRef.current.play().catch(() => setMessage({ type: 'error', text: 'Allow camera access, then try again.' }));
-    }
-  }, [cameraOn]);
-
-  async function openCamera() {
-    setMessage({ type: '', text: '' });
-    if (!navigator.mediaDevices?.getUserMedia) return setMessage({ type: 'error', text: 'Camera access is unavailable. Open this site on localhost or HTTPS and allow camera access.' });
-    try {
-      stopCamera();
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-      streamRef.current = stream;
-      setPreview('');
-      setCameraOn(true);
-    } catch {
-      setMessage({ type: 'error', text: 'Could not open the camera. Check browser camera permission and try again.' });
-    }
-  }
-
-  function capture() {
-    const video = videoRef.current;
-    if (!video?.videoWidth) return setMessage({ type: 'error', text: 'Wait for the camera preview to appear, then capture again.' });
-    const scale = Math.min(1, 480 / video.videoWidth);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(video.videoWidth * scale);
-    canvas.height = Math.round(video.videoHeight * scale);
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-    const data = canvas.toDataURL('image/jpeg', 0.62);
-    if (data.length > 550000) return setMessage({ type: 'error', text: 'The captured photo is too large. Move closer to a plain background and retake it.' });
-    setPreview(data);
-    stopCamera();
-    setMessage({ type: '', text: '' });
-  }
-
-  async function save() {
-    if (!preview) return;
-    setBusy(true);
-    setMessage({ type: '', text: '' });
-    try {
-      await api.put('/professionals/live-photo', { photoData: preview });
-      setPreview('');
-      await onSaved();
-      setMessage({ type: 'ok', text: 'Camera photo saved.' });
-    } catch (e) { setMessage({ type: 'error', text: errorText(e) }); }
-    finally { setBusy(false); }
-  }
-
-  return (
-    <section className="card" style={{ display: 'grid', gap: 12 }}>
-      <p>{t('cameraPhotoDesc')}</p>
-      {profile?.livePhotoData && <div><strong>{t('savedPhoto')}</strong><br /><img src={profile.livePhotoData} alt="Your saved profile photo" style={{ width: 180, maxWidth: '100%', borderRadius: 10, marginTop: 8 }} /></div>}
-      {cameraOn && <video ref={videoRef} autoPlay playsInline muted style={{ width: 320, maxWidth: '100%', borderRadius: 10, background: '#111' }} />}
-      {preview && <div><strong>{t('preview')}</strong><br /><img src={preview} alt="Camera photo preview" style={{ width: 240, maxWidth: '100%', borderRadius: 10, marginTop: 8 }} /></div>}
-      {canCapture && <div className="row">
-        {!cameraOn && <button type="button" className="btn ghost" onClick={openCamera}>{profile?.livePhotoData ? t('retakePhoto') : t('openCamera')}</button>}
-        {cameraOn && <><button type="button" className="btn" onClick={capture}>{t('capturePhoto')}</button><button type="button" className="btn ghost" onClick={stopCamera}>{t('closeCamera')}</button></>}
-        {preview && <><button type="button" className="btn" disabled={busy} onClick={save}>{busy ? t('saving') : t('savePhoto')}</button><button type="button" className="btn ghost" onClick={openCamera}>{t('retake')}</button></>}
-      </div>}
-      {!canCapture && !profile?.livePhotoData && <small>{t('photoCaptureNote')}</small>}
-    </section>
-  );
-}
+const inr = (paise = 0) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function ProfessionalHome() {
-  const { t, tCat } = useLang();
-  const LABEL = { pending: t('statusPending'), under_review: t('statusUnderReview'), approved: t('statusApproved'), rejected: t('statusRejected'), suspended: t('statusSuspended'), removed: t('statusRemoved') };
-  const [data, setData] = useState(null);
-  const [form, setForm] = useState({ bio: '', categories: [], skills: '', experienceYears: 0, serviceAreas: '', city: 'Shivamogga' });
-  const [doc, setDoc] = useState({ docType: 'govt_id', documentRef: '', photoData: '', consent: false });
-  const [aadhaarNumber, setAadhaarNumber] = useState('');
-  const [aadhaarConsent, setAadhaarConsent] = useState(false);
+  const { t } = useLang();
+  const [profile, setProfile] = useState(null);
+  const [stats, setStats] = useState({ openReqs: 0, activeBookings: 0, completedBookings: 0, netPaise: 0, pendingPaise: 0 });
+  const [timing, setTiming] = useState({ enabled: true, startTime: '08:00', endTime: '21:00' });
   const [msg, setMsg] = useState({ type: '', text: '' });
-  const [cats, setCats] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const LABEL = {
+    pending: t('statusPending'),
+    under_review: t('statusUnderReview'),
+    approved: t('statusApproved'),
+    rejected: t('statusRejected'),
+    suspended: t('statusSuspended'),
+    removed: t('statusRemoved'),
+  };
 
   async function load() {
-    const d = (await api.get('/professionals/me')).data.data;
-    setData(d);
-    if (d.profile) {
-      const p = d.profile;
-      setForm({ bio: p.bio || '', categories: p.categories, skills: p.skills.join(', '), experienceYears: p.experienceYears, serviceAreas: p.serviceAreas.join(', '), city: p.city || 'Shivamogga' });
+    setLoading(true);
+    try {
+      const meRes = await api.get('/professionals/me');
+      const p = meRes.data.data.profile;
+      setProfile(p);
+      if (p?.notificationTiming) {
+        setTiming({
+          enabled: p.notificationTiming.enabled !== false,
+          startTime: p.notificationTiming.startTime || '08:00',
+          endTime: p.notificationTiming.endTime || '21:00',
+        });
+      }
+      const [payRes, bookRes, reqRes] = await Promise.all([
+        api.get('/payouts/mine').catch(() => ({ data: { data: { summary: {} } } })),
+        api.get('/bookings/mine').catch(() => ({ data: { data: { items: [] } } })),
+        p?.status === 'approved' && p?.location
+          ? api.get('/service-requests/eligible').catch(() => ({ data: { data: { items: [] } } }))
+          : Promise.resolve({ data: { data: { items: [] } } }),
+      ]);
+      const summary = payRes.data.data.summary || {};
+      const bookings = bookRes.data.data.items || [];
+      const activeCount = bookings.filter((b) => ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status)).length;
+      const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
+      setStats({
+        openReqs: (reqRes.data.data.items || []).length,
+        activeBookings: activeCount,
+        completedBookings: completedCount,
+        netPaise: summary.netPaise || 0,
+        pendingPaise: summary.pendingPaise || 0,
+      });
+    } catch (e) {
+      setMsg({ type: 'error', text: errorText(e) });
+    } finally {
+      setLoading(false);
     }
   }
-  useEffect(() => { api.get('/categories').then((r) => setCats(r.data.data.items)); }, []);
-  useEffect(() => { load().catch((e) => setMsg({ type: 'error', text: errorText(e) })); }, []);
 
-  async function run(fn, okText) {
+  useEffect(() => { load(); }, []);
+
+  async function setAvail(availability) {
     setMsg({ type: '', text: '' });
-    try { await fn(); await load(); setMsg({ type: 'ok', text: okText }); }
-    catch (e) { setMsg({ type: 'error', text: errorText(e) }); }
+    try {
+      await api.put('/professionals/availability', { availability });
+      setProfile((prev) => (prev ? { ...prev, availability } : prev));
+      setMsg({ type: 'ok', text: t('availabilityUpdated') });
+    } catch (e) {
+      setMsg({ type: 'error', text: errorText(e) });
+    }
   }
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const toggle = (c) => setForm({ ...form, categories: form.categories.includes(c) ? form.categories.filter((x) => x !== c) : [...form.categories, c] });
 
-  async function submitAadhaar(e) {
+  async function saveTiming(e) {
     e.preventDefault();
     setMsg({ type: '', text: '' });
     try {
-      await api.put('/professionals/aadhaar', { aadhaarNumber, consent: aadhaarConsent });
-      setAadhaarNumber('');
-      setAadhaarConsent(false);
-      await load();
-      setMsg({ type: 'ok', text: 'Aadhaar checksum passed and the check was sent to the admin. The full number was not saved.' });
-    } catch (e) { setMsg({ type: 'error', text: errorText(e) }); }
+      const r = await api.put('/professionals/notification-timings', timing);
+      setTiming(r.data.data.notificationTiming);
+      setMsg({ type: 'ok', text: t('timingsSaved') });
+    } catch (err) {
+      setMsg({ type: 'error', text: errorText(err) });
+    }
   }
 
-  if (!data) return <p className="center">Loading…</p>;
-  const p = data.profile;
-  const editable = !p || EDITABLE.includes(p.status);
-  const photoEditable = !!p && (editable || (p.addedByAdmin && p.status === 'approved' && !p.livePhotoCapturedAt));
+  if (loading) return <main className="wrap"><p className="center">Loading…</p></main>;
 
   return (
     <main className="wrap">
-      <h1>{t('proDashboard')}</h1>
-      <div className="card">
-        <p>{t('applicationStatus')}: <span className={`badge ${p?.status || 'pending'}`}>{p ? LABEL[p.status] || p.status : t('profileNotCreated')}</span></p>
-        {p?.addedByAdmin && <p><strong>{t('addedByAdmin')}</strong></p>}
-        {p?.status === 'rejected' && <p className="error">{t('reasonLabel')}: {p.rejectionReason}</p>}
-        {p?.status === 'under_review' && <p>{t('underReviewNote')}</p>}
-        {p?.status === 'approved' && <p>{t('approvedNote')}</p>}
-        {p?.status === 'suspended' && <p className="error">{t('suspendedNote')} {t('reasonLabel')}: {p.rejectionReason}</p>}
-        {p?.status === 'removed' && <p className="error">{t('removedNote')} {t('reasonLabel')}: {p.removalReason}</p>}
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        <div>
+          <span className="eyebrow">{t('proDashboard')}</span>
+          <h1 style={{ margin: '4px 0 0' }}>{t('dashboard')}</h1>
+        </div>
+        <Link to="/profile" className="btn ghost">{t('manageProfileDocs')}</Link>
       </div>
+
       {msg.text && <p className={msg.type === 'error' ? 'error' : 'ok'} role="alert">{msg.text}</p>}
 
-      <h2>{t('stepYourProfile')}</h2>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api.put('/professionals/profile', { ...form, skills: split(form.skills), serviceAreas: split(form.serviceAreas), experienceYears: Number(form.experienceYears) }), t('profileSaved')); }}>
-        <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 12 }}>
-          <div className="checks">{cats.map((c) => <label key={c.slug}><input type="checkbox" checked={form.categories.includes(c.slug)} onChange={() => toggle(c.slug)} />{tCat(c.slug, c.name)}</label>)}</div>
-          <label>{t('aboutYou')}<input value={form.bio} onChange={set('bio')} maxLength={500} /></label>
-          <label>{t('skillsComma')}<input value={form.skills} onChange={set('skills')} /></label>
-          <label>{t('yearsOfExp')}<input type="number" min="0" max="60" value={form.experienceYears} onChange={set('experienceYears')} /></label>
-          <label>{t('serviceAreasComma')}<input value={form.serviceAreas} onChange={set('serviceAreas')} /></label>
-          <label>{t('city')}<select value={form.city} onChange={set('city')}><option>Shivamogga</option><option>Bengaluru</option></select></label>
-          <button className="btn">{t('saveProfile')}</button>
-        </fieldset>
-      </form>
-
-      {p && <>
-        <h2>{t('stepAadhaarCheck')}</h2>
-        <div className="card">
-          <p>{t('aadhaarDemoNote')}</p>
-          <p>{t('status')}: <span className={`badge ${p.aadhaarStatus === 'approved' ? '' : p.aadhaarStatus === 'rejected' ? 'rejected' : 'pending'}`}>{(p.aadhaarStatus || 'not_submitted').replace('_', ' ')}</span>{p.aadhaarLast4 && <> · {t('lastFourDigits')}: <strong>•••• {p.aadhaarLast4}</strong></>} · {t('checksumLabel')}: {p.aadhaarLast4 ? (p.aadhaarChecksumValid ? t('valid') : t('invalid')) : t('notChecked')}</p>
-          {p.aadhaarReviewNote && <p>{t('adminNote')}: {p.aadhaarReviewNote}</p>}
-          {editable && p.aadhaarStatus !== 'approved' && <form onSubmit={submitAadhaar} style={{ display: 'grid', gap: 10 }}>
-            <label>{t('demoAadhaarLabel')}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} pattern="[0-9]{12}" value={aadhaarNumber} onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))} required /></label>
-            <label className="checks"><input type="checkbox" checked={aadhaarConsent} onChange={(e) => setAadhaarConsent(e.target.checked)} required />{t('aadhaarConsentText')}</label>
-            <button className="btn ghost" disabled={aadhaarNumber.length !== 12 || !aadhaarConsent}>{t('sendAadhaarReview')}</button>
-          </form>}
+      {profile?.docChangeRequested && (
+        <div className="card" style={{ borderLeft: '4px solid #dc2626', marginBottom: 16 }}>
+          <strong>{t('docChangeRequestedBanner')}</strong>
+          <p style={{ margin: '4px 0 8px' }}>{profile.docChangeNote}</p>
+          <Link to="/profile" className="btn" style={{ alignSelf: 'flex-start' }}>{t('manageProfileDocs')}</Link>
         </div>
+      )}
 
-        <h2>{t('stepLivePhoto')}</h2>
-        <CameraPhoto profile={p} canCapture={photoEditable} onSaved={load} setMessage={setMsg} />
-        {p.status === 'under_review' && <VideoVerificationCard />}
-        {editable && (
-          <>
-            <h2>{t('stepSubmitReview')}</h2>
-            <p>{t('submitReviewNote')}</p>
-            <button className="btn" disabled={!p.aadhaarLast4 || !p.aadhaarChecksumValid || !p.livePhotoCapturedAt} onClick={() => run(() => api.post('/professionals/submit'), t('submittedForReview'))}>{t('submitForVerification')}</button>
-          </>
-        )}
-
-        <h2>{t('stepOtherDocs')}</h2>
+      {!profile ? (
         <div className="card">
-          <p>{t('otherDocsNote')}</p>
-          {data.documents.length > 0 && (
-            <div style={{ display: 'grid', gap: 10, marginBottom: 12 }}>
-              {data.documents.map((d) => (
-                <div key={d._id} style={{ padding: 10, borderRadius: 10, background: 'var(--sf)', display: 'grid', gap: 6 }}>
-                  <strong style={{ fontSize: 14 }}>
-                    {d.docType === 'govt_id' ? t('govtIdDoc') : d.docType === 'identity' ? t('identityDoc') : d.docType === 'address' ? t('addressDoc') : t('skillCertificate')}
-                    {d.documentRef ? `: ${d.documentRef}` : ''}
-                  </strong>
-                  {d.photoData && <img src={d.photoData} alt={d.documentRef || d.docType} style={{ width: 220, maxWidth: '100%', borderRadius: 8, border: '1px solid var(--bd)' }} />}
-                </div>
+          <p>{t('profileNotCreated')}</p>
+          <Link to="/profile" className="btn" style={{ alignSelf: 'flex-start' }}>{t('manageProfileDocs')}</Link>
+        </div>
+      ) : (
+        <>
+          {/* Availability Toggle */}
+          <section className="card" style={{ marginBottom: 18 }}>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ margin: 0 }}>{t('availability')}</h2>
+                <small style={{ color: 'var(--mut)' }}>{t('offlineVisibilityNote')}</small>
+              </div>
+              <span className="pill">
+                {profile.availability === 'available' ? t('availAvailable') : profile.availability === 'busy' ? t('availBusy') : t('availOffline')}
+              </span>
+            </div>
+            <div className="row" style={{ marginTop: 12, gap: 8 }}>
+              {[
+                ['available', t('availAvailable')],
+                ['busy', t('availBusy')],
+                ['offline', t('availOffline')],
+              ].map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={profile.availability === val ? 'btn' : 'btn ghost'}
+                  onClick={() => setAvail(val)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          )}
-          {!['suspended', 'removed'].includes(p.status) && data.documents.length < 5 && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(async () => {
-                  await api.post('/professionals/documents', doc);
-                  setDoc({ docType: 'govt_id', documentRef: '', photoData: '', consent: false });
-                }, t('documentAdded'));
-              }}
-              style={{ display: 'grid', gap: 12 }}
-            >
-              <label>{t('docType')}
-                <select value={doc.docType} onChange={(e) => setDoc({ ...doc, docType: e.target.value })}>
-                  <option value="govt_id">{t('govtIdDoc')}</option>
-                  <option value="identity">{t('identityDoc')}</option>
-                  <option value="address">{t('addressDoc')}</option>
-                  <option value="skill_certificate">{t('skillCertificate')}</option>
-                </select>
+          </section>
+
+          {/* Important Quick Stats */}
+          <section className="grid" style={{ marginBottom: 18 }}>
+            <div className="card">
+              <small>{t('applicationStatus')}</small>
+              <strong style={{ fontSize: 20, marginTop: 4 }}>{LABEL[profile.status] || profile.status}</strong>
+              <small style={{ marginTop: 6 }}><Link to="/profile">{t('manageProfileDocs')}</Link></small>
+            </div>
+            <div className="card">
+              <small>{t('openRequestsCount')}</small>
+              <strong style={{ fontSize: 24, marginTop: 4 }}>{stats.openReqs}</strong>
+              <small style={{ marginTop: 6 }}><Link to="/professional/requests">{t('browseRequests')}</Link></small>
+            </div>
+            <div className="card">
+              <small>{t('activeBookingsCount')}</small>
+              <strong style={{ fontSize: 24, marginTop: 4 }}>{stats.activeBookings}</strong>
+              <small style={{ marginTop: 6 }}><Link to="/bookings">{t('viewBookings')}</Link> ({stats.completedBookings} {t('stCompleted')})</small>
+            </div>
+            <div className="card">
+              <small>{t('totalEarnedNet')}</small>
+              <strong style={{ fontSize: 24, marginTop: 4 }}>{inr(stats.netPaise)}</strong>
+              <small style={{ marginTop: 6 }}>{t('awaitingPayout')}: {inr(stats.pendingPaise)} · <Link to="/professional/earnings">{t('earnings')}</Link></small>
+            </div>
+            <div className="card">
+              <small>{t('reviews')}</small>
+              <strong style={{ fontSize: 24, marginTop: 4 }}>{profile.ratingCount ? `${profile.ratingAvg} ★` : '–'}</strong>
+              <small style={{ marginTop: 6 }}>{t('reviewsCount').replace('{n}', profile.ratingCount || 0)} · <Link to="/professional/reviews">{t('reviews')}</Link></small>
+            </div>
+          </section>
+
+          {/* Notification Timings */}
+          <section className="card">
+            <h2 style={{ margin: '0 0 6px' }}>{t('notificationTimings')}</h2>
+            <small style={{ color: 'var(--mut)', display: 'block', marginBottom: 12 }}>{t('notificationTimingsDesc')}</small>
+            <form onSubmit={saveTiming} style={{ display: 'grid', gap: 12 }}>
+              <label className="checks">
+                <input type="checkbox" checked={timing.enabled} onChange={(e) => setTiming({ ...timing, enabled: e.target.checked })} />
+                {t('enableScheduledReminders')}
               </label>
-              <label>{t('demoReference')}<input value={doc.documentRef} onChange={(e) => setDoc({ ...doc, documentRef: e.target.value })} placeholder="e.g. Masked DL / PAN / Xerox copy" maxLength={60} /></label>
-              <label>{t('idPhotoUpload')}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const photoData = await compressImage(file);
-                      setDoc((prev) => ({ ...prev, photoData }));
-                    } catch (err) {
-                      setMsg({ type: 'error', text: err.message });
-                    }
-                  }}
-                />
-              </label>
-              {doc.photoData && <img src={doc.photoData} alt="ID preview" style={{ width: 200, maxWidth: '100%', borderRadius: 8, border: '1px solid var(--bd)' }} />}
-              <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} required />{t('docConsentText')}</label>
-              <button className="btn ghost" disabled={!doc.consent || (!doc.photoData && doc.documentRef.trim().length < 2)}>{t('addDocument')}</button>
+              <div className="row">
+                <label style={{ flex: 1, minWidth: 160 }}>
+                  {t('notifyStartTime')}
+                  <input type="time" value={timing.startTime} onChange={(e) => setTiming({ ...timing, startTime: e.target.value })} required />
+                </label>
+                <label style={{ flex: 1, minWidth: 160 }}>
+                  {t('notifyEndTime')}
+                  <input type="time" value={timing.endTime} onChange={(e) => setTiming({ ...timing, endTime: e.target.value })} required />
+                </label>
+              </div>
+              <button className="btn ghost" style={{ alignSelf: 'flex-start' }}>{t('saveTimings')}</button>
             </form>
-          )}
-        </div>
-      </>}
-      {p && <ProfessionalLocation profile={p} onChange={load} />}
+          </section>
+        </>
+      )}
     </main>
   );
 }

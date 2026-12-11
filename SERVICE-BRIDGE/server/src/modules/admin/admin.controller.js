@@ -84,8 +84,23 @@ export const reviewAadhaar = asyncHandler(async (req, res) => {
   p.aadhaarReviewNote = parsed.data.note;
   await p.save();
   await AuditLog.create({ adminId: req.user._id, action: `aadhaar_${parsed.data.decision}`, targetType: 'Professional', targetId: p._id, reason: parsed.data.note });
-  await notify(p.userId, { type: 'verification', title: `Aadhaar check ${p.aadhaarStatus}`, body: parsed.data.note, link: '/professional' });
+  await notify(p.userId, { type: 'verification', title: `Aadhaar check ${p.aadhaarStatus}`, body: parsed.data.note, link: '/profile' });
   res.json({ success: true, data: { aadhaarStatus: p.aadhaarStatus, note: p.aadhaarReviewNote } });
+});
+
+export const requestDocumentChange = asyncHandler(async (req, res) => {
+  const schema = z.object({ note: z.string().trim().min(3).max(300) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) throw new ApiError(400, 'A note explaining the required document change is needed');
+  const p = await Professional.findByIdAndUpdate(
+    req.params.id,
+    { $set: { docChangeRequested: true, docChangeNote: parsed.data.note } },
+    { new: true }
+  );
+  if (!p) throw new ApiError(404, 'Professional not found');
+  await AuditLog.create({ adminId: req.user._id, action: 'request_document_change', targetType: 'Professional', targetId: p._id, reason: parsed.data.note });
+  await notify(p.userId, { type: 'verification', title: 'Document update requested', body: parsed.data.note, link: '/profile' });
+  res.json({ success: true, data: { docChangeRequested: true, docChangeNote: p.docChangeNote } });
 });
 
 export const removeProfessional = asyncHandler(async (req, res) => {

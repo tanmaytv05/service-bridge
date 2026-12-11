@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import VideoRoom from './VideoRoom.jsx';
 import '../phase2.css';
 
 export default function AdminVideo() {
+  const { t } = useLang();
   const [items, setItems] = useState([]);
   const [live, setLive] = useState(null);
   const [notes, setNotes] = useState('');
@@ -15,8 +17,8 @@ export default function AdminVideo() {
 
   return (
     <main className="wrap">
-      <Link to="/admin">Back to verification</Link>
-      <h1>Video verification</h1>
+      <Link to="/admin">{t('backToVerification')}</Link>
+      <h1>{t('interviewTitle')}</h1>
       {msg && <p className="error" role="alert">{msg}</p>}
       {live && (
         <>
@@ -37,6 +39,7 @@ export default function AdminVideo() {
             <strong>{i.professionalId?.userId?.name}</strong>
             <span className={`badge ${i.status === 'REQUESTED' ? 'pending' : i.result === 'FAILED' ? 'rejected' : ''}`}>{i.status}{i.status === 'COMPLETED' && `: ${i.result}`}</span>
             <small>{i.professionalId?.categories?.join(', ')}</small>
+            {i.preferredSlot && <small>{t('interviewSlot')}: <strong>{i.preferredSlot}</strong></small>}
             {i.status === 'REQUESTED' && <button className="btn" onClick={() => run(async () => { await api.post(`/video-verification/${i._id}/start`); setLive(i._id); })}>Start call</button>}
             {i.status === 'LIVE' && live !== i._id && <button className="btn ghost" onClick={() => setLive(i._id)}>Rejoin call</button>}
           </div>

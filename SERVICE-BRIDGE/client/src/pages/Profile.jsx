@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import ProfessionalSetup from './ProfessionalSetup.jsx';
 
 export default function Profile() {
   const { user } = useAuth();
@@ -47,6 +48,7 @@ export default function Profile() {
           </div>
         </div>
       </section>
+      {user.role === 'professional' && <ProfessionalSetup />}
     </main>
   );
 }

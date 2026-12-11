@@ -13,6 +13,17 @@ function parseSlotIst(slotKey) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+function isWithinIstWindow(now, timing) {
+  if (!timing) return true;
+  if (timing.enabled === false) return false;
+  const ist = new Date(now.getTime() + 330 * 60 * 1000);
+  const hhmm = ist.toISOString().slice(11, 16);
+  const start = timing.startTime || '08:00';
+  const end = timing.endTime || '21:00';
+  if (start <= end) return hhmm >= start && hhmm <= end;
+  return hhmm >= start || hhmm <= end;
+}
+
 /**
  * Scans confirmed bookings and sends 24h and 2h upcoming-service reminders
  * to the assigned professional without duplicating alerts.
@@ -23,7 +34,7 @@ export async function runBookingReminders(now = new Date()) {
     $or: [{ reminder24hSentAt: null }, { reminder2hSentAt: null }],
   })
     .populate('requestId', 'category address preferredDate preferredTime')
-    .populate('professionalId', 'userId');
+    .populate('professionalId', 'userId notificationTiming');
 
   let sentCount = 0;
 
@@ -60,6 +71,7 @@ export async function runBookingReminders(now = new Date()) {
         sentCount += 1;
       }
     } else if (diffMs <= 24 * HOUR_MS && diffMs > 2 * HOUR_MS && !b.reminder24hSentAt) {
+      if (!isWithinIstWindow(now, b.professionalId?.notificationTiming)) continue;
       const claimed = await Booking.findOneAndUpdate(
         { _id: b._id, status: 'CONFIRMED', reminder24hSentAt: null },
         { $set: { reminder24hSentAt: now } }

@@ -90,7 +90,9 @@ export const saveProfile = asyncHandler(async (req, res) => {
 export const addDocument = asyncHandler(async (req, res) => {
   const p = await mine(req.user._id);
   if (!p) throw new ApiError(400, 'Save your profile first');
-  if (['suspended', 'removed'].includes(p.status)) throw new ApiError(409, 'Documents cannot be changed in the current status');
+  if (['suspended', 'removed'].includes(p.status) || (p.status === 'approved' && !p.docChangeRequested)) {
+    throw new ApiError(409, 'Documents cannot be changed after approval unless requested by an admin');
+  }
   if ((await VerificationDocument.countDocuments({ professionalId: p._id })) >= 5) throw new ApiError(400, 'Maximum 5 documents');
   const { docType, documentRef, photoData } = req.body;
   const doc = await VerificationDocument.create({
@@ -101,7 +103,52 @@ export const addDocument = asyncHandler(async (req, res) => {
     consentGiven: true,
     retentionUntil: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
   });
+  if (p.docChangeRequested) {
+    await Professional.updateOne({ _id: p._id }, { $set: { docChangeRequested: false } });
+    await notifyAdmins({ type: 'verification', title: 'Document updated by professional', body: `${req.user.name} uploaded a new verification document.`, link: '/admin' });
+  }
   res.status(201).json({ success: true, data: { document: doc } });
+});
+
+export const updateDocument = asyncHandler(async (req, res) => {
+  const p = await mine(req.user._id);
+  if (!p) throw new ApiError(400, 'Save your profile first');
+  if (['suspended', 'removed'].includes(p.status) || (p.status === 'approved' && !p.docChangeRequested)) {
+    throw new ApiError(409, 'Documents cannot be edited after approval unless requested by an admin');
+  }
+  const { docType, documentRef, photoData } = req.body;
+  const doc = await VerificationDocument.findOneAndUpdate(
+    { _id: req.params.docId, professionalId: p._id },
+    { $set: { docType, documentRef: documentRef || '', ...(photoData ? { photoData } : {}) } },
+    { new: true }
+  );
+  if (!doc) throw new ApiError(404, 'Document not found');
+  if (p.docChangeRequested) {
+    await Professional.updateOne({ _id: p._id }, { $set: { docChangeRequested: false } });
+    await notifyAdmins({ type: 'verification', title: 'Document updated by professional', body: `${req.user.name} updated a verification document.`, link: '/admin' });
+  }
+  res.json({ success: true, data: { document: doc } });
+});
+
+export const deleteDocument = asyncHandler(async (req, res) => {
+  const p = await mine(req.user._id);
+  if (!p) throw new ApiError(400, 'Save your profile first');
+  if (['suspended', 'removed'].includes(p.status) || (p.status === 'approved' && !p.docChangeRequested)) {
+    throw new ApiError(409, 'Documents cannot be removed after approval unless requested by an admin');
+  }
+  const deleted = await VerificationDocument.findOneAndDelete({ _id: req.params.docId, professionalId: p._id });
+  if (!deleted) throw new ApiError(404, 'Document not found');
+  res.json({ success: true, data: { deletedId: req.params.docId } });
+});
+
+export const setNotificationTiming = asyncHandler(async (req, res) => {
+  const p = await Professional.findOneAndUpdate(
+    { userId: req.user._id },
+    { $set: { notificationTiming: req.body } },
+    { new: true }
+  );
+  if (!p) throw new ApiError(400, 'Save your profile first');
+  res.json({ success: true, data: { notificationTiming: p.notificationTiming } });
 });
 
 export const submit = asyncHandler(async (req, res) => {

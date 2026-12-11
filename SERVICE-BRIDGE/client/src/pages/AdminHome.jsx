@@ -14,6 +14,7 @@ export default function AdminHome() {
   const [sel, setSel] = useState(null);
   const [reason, setReason] = useState('');
   const [aadhaarNote, setAadhaarNote] = useState('');
+  const [docNote, setDocNote] = useState('');
   const [removeReason, setRemoveReason] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -21,7 +22,7 @@ export default function AdminHome() {
   useEffect(() => { setSel(null); loadList(); }, [status]);
 
   const open = async (id) => {
-    try { setSel((await api.get(`/admin/professionals/${id}`)).data.data); setReason(''); setAadhaarNote(''); setRemoveReason(''); setMsg(''); }
+    try { setSel((await api.get(`/admin/professionals/${id}`)).data.data); setReason(''); setAadhaarNote(''); setDocNote(''); setRemoveReason(''); setMsg(''); }
     catch (e) { setMsg(errorText(e)); }
   };
   async function decide(decision) {
@@ -34,6 +35,11 @@ export default function AdminHome() {
     try { await api.patch(`/admin/professionals/${sel.profile._id}/aadhaar`, { decision, note: aadhaarNote }); await open(sel.profile._id); await loadList(); setMsg(`Aadhaar check ${decision === 'approve' ? 'approved' : 'rejected'}.`); }
     catch (e) { setMsg(errorText(e)); }
   }
+  async function reqDocChange() {
+    setMsg('');
+    try { await api.patch(`/admin/professionals/${sel.profile._id}/request-document-change`, { note: docNote }); await open(sel.profile._id); setMsg('Document change requested.'); }
+    catch (e) { setMsg(errorText(e)); }
+  }
   async function remove() {
     if (!sel || !window.confirm(`Remove ${sel.profile.userId?.name} from ServiceBridge?`)) return;
     setMsg('');
@@ -44,7 +50,7 @@ export default function AdminHome() {
   const ADMIN_SECTIONS = [
     { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
     { to: '/admin/payments', title: t('paymentsPayouts'), desc: t('paymentsPayoutsDesc') },
-    { to: '/admin/video', title: t('videoVerification'), desc: t('videoVerificationDesc') },
+    { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
     { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
     { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
   ];
@@ -129,6 +135,13 @@ export default function AdminHome() {
                   </div>
                 ))}
               </div>
+              {sel.profile.status !== 'removed' && (
+                <section className="card" style={{ margin: '10px 0' }}>
+                  <strong>{t('requestDocChange')}</strong>
+                  <label>{t('docChangeNoteLabel')}<input value={docNote} onChange={(e) => setDocNote(e.target.value)} minLength={3} maxLength={300} placeholder="e.g. Please re-upload clear Driving License copy" /></label>
+                  <button type="button" className="btn ghost" disabled={docNote.trim().length < 3} onClick={reqDocChange}>{t('requestDocChange')}</button>
+                </section>
+              )}
 
               {(sel.profile.status === 'under_review' || sel.profile.status === 'suspended') && <>
                 <label>Reason (required for reject or suspend)<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></label>
