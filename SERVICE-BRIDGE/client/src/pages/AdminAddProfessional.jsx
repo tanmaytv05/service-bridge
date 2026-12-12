@@ -13,7 +13,7 @@ export default function AdminAddProfessional() {
   const defaultCity = isDistrictManager ? (user.managedDistrict || 'Shivamogga') : 'Shivamogga';
   const { t, tCat } = useLang();
   const [categories, setCategories] = useState([]);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', city: defaultCity, tempPassword: '', categories: [], skills: '', experienceYears: 0, lat: '', lng: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', city: defaultCity, tempPassword: '', categories: [], skills: '', serviceAreas: '', experienceYears: 0 });
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get('/categories').then((r) => setCategories(r.data.data.items)).catch((e) => setMsg(errorText(e))); }, []);
@@ -22,9 +22,12 @@ export default function AdminAddProfessional() {
 
   async function submit(e) {
     e.preventDefault(); setBusy(true); setMsg('');
-    const body = { ...form, skills: form.skills.split(',').map((x) => x.trim()).filter(Boolean), experienceYears: Number(form.experienceYears) };
-    delete body.lat; delete body.lng;
-    if (form.lat !== '' && form.lng !== '') { body.lat = Number(form.lat); body.lng = Number(form.lng); }
+    const body = {
+      ...form,
+      skills: form.skills.split(',').map((x) => x.trim()).filter(Boolean),
+      serviceAreas: form.serviceAreas.split(',').map((x) => x.trim()).filter(Boolean),
+      experienceYears: Number(form.experienceYears),
+    };
     try {
       await api.post('/admin/professionals', body);
       setMsg('Professional added and approved. Share the temporary password with them privately. They can add a camera photo and set a service location after signing in.');
@@ -56,7 +59,7 @@ export default function AdminAddProfessional() {
         <fieldset><legend>{t('serviceCategories')}</legend><div className="checks">{categories.map((c) => <label key={c.slug}><input type="checkbox" checked={form.categories.includes(c.slug)} onChange={() => toggle(c.slug)} />{tCat(c.slug, c.name)}</label>)}</div></fieldset>
         <label>{t('skillsComma')}<input value={form.skills} onChange={set('skills')} /></label>
         <label>{t('yearsOfExp')}<input type="number" min="0" max="60" value={form.experienceYears} onChange={set('experienceYears')} /></label>
-        <div className="row"><label>Latitude (optional)<input type="number" min="-90" max="90" step="any" value={form.lat} onChange={set('lat')} /></label><label>Longitude (optional)<input type="number" min="-180" max="180" step="any" value={form.lng} onChange={set('lng')} /></label></div>
+        <label>Working area (comma-separated)<input value={form.serviceAreas} onChange={set('serviceAreas')} placeholder="e.g. Gandhi Nagar, Vinoba Nagar, Durgigudi" /></label>
         {msg && <p className={msg.startsWith('Professional added') ? 'ok' : 'error'} role="alert">{msg}</p>}
         <button className="btn" disabled={busy || form.categories.length === 0}>{busy ? t('adding') : t('addAndApprove')}</button>
       </form>

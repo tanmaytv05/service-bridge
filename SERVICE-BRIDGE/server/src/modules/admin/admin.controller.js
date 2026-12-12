@@ -19,6 +19,7 @@ const addSchema = z.object({
   tempPassword: z.string().min(8).regex(/[A-Za-z]/).regex(/\d/),
   categories: z.array(z.string().trim().min(1)).min(1).max(5),
   skills: z.array(z.string().trim().min(1)).max(15).default([]),
+  serviceAreas: z.array(z.string().trim().min(1)).max(15).default([]),
   experienceYears: z.coerce.number().int().min(0).max(60).default(0),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
@@ -98,7 +99,7 @@ export const addProfessional = asyncHandler(async (req, res) => {
   let profile;
   try {
     profile = await Professional.create({
-      userId: user._id, city: data.city, categories: uniqueCategories, skills: data.skills, experienceYears: data.experienceYears,
+      userId: user._id, city: data.city, categories: uniqueCategories, skills: data.skills, serviceAreas: data.serviceAreas, experienceYears: data.experienceYears,
       status: 'approved', addedByAdmin: true, addedBy: req.user._id,
       availability: 'available',
       ...(data.lat !== undefined && { location: { type: 'Point', coordinates: [data.lng, data.lat] } }),
