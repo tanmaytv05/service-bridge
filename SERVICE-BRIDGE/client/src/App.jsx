@@ -233,7 +233,14 @@ function DashboardRedirect() {
   const { user, loading } = useAuth();
   if (loading) return <p className="center">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={user.role === 'district_manager' ? '/admin' : `/${user.role}`} replace />;
+  return <Navigate to={user.role === 'district_manager' ? '/manager' : `/${user.role}`} replace />;
+}
+
+function GuestOnlyLogin({ portal }) {
+  const { user, loading } = useAuth();
+  if (loading) return <p className="center">Loading…</p>;
+  if (user) return <Navigate to={user.role === 'district_manager' ? '/manager' : `/${user.role}`} replace />;
+  return <Login portal={portal} />;
 }
 
 export default function App() {
@@ -244,7 +251,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/services/:slug" element={<ProtectedRoute><ServiceDetail /></ProtectedRoute>} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<GuestOnlyLogin portal="user" />} />
+        <Route path="/manager/login" element={<GuestOnlyLogin portal="manager" />} />
+        <Route path="/admin/login" element={<GuestOnlyLogin portal="admin" />} />
         <Route path="/register" element={<Register />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/dashboard" element={<DashboardRedirect />} />
@@ -255,8 +264,9 @@ export default function App() {
         <Route path="/admin/professionals/new" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminAddProfessional /></ProtectedRoute>} />
         <Route path="/admin/professionals/:id" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminProfessionalDetail /></ProtectedRoute>} />
         <Route path="/admin/district-managers" element={<ProtectedRoute roles={['admin']}><AdminDistrictManagers /></ProtectedRoute>} />
-        <Route path="/admin" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminHome /></ProtectedRoute>} />
-        <Route path="/district_manager" element={<Navigate to="/admin" replace />} />
+        <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminHome /></ProtectedRoute>} />
+        <Route path="/manager" element={<ProtectedRoute roles={['district_manager']}><AdminHome /></ProtectedRoute>} />
+        <Route path="/district_manager" element={<Navigate to="/manager" replace />} />
         <Route path="/customer/requests/new" element={<ProtectedRoute roles={['customer']}><NewRequest /></ProtectedRoute>} />
         <Route path="/customer/requests/:id" element={<ProtectedRoute roles={['customer']}><RequestDetail /></ProtectedRoute>} />
         <Route path="/customer/requests" element={<ProtectedRoute roles={['customer']}><MyRequests /></ProtectedRoute>} />

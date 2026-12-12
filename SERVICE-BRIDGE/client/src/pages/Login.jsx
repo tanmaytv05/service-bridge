@@ -6,7 +6,7 @@ import { api, errorText } from '../api.js';
 import { showOtpPopup } from '../utils/otpPopup.js';
 import Brand from '../Brand.jsx';
 
-export default function Login() {
+export default function Login({ portal = 'user' }) {
   const { login, verifyEmailOtp, requestLoginOtp, verifyLoginOtp } = useAuth();
   const { t } = useLang();
   const nav = useNavigate();
@@ -80,15 +80,15 @@ export default function Login() {
       setBusy(true);
       try {
         if (!otpSent) {
-          const data = await requestLoginOtp(trimmed);
+          const data = await requestLoginOtp(trimmed, portal);
           setOtpSent(true);
           if (data.delivery === 'sms') setInfo('OTP sent via SMS to your mobile number.');
           else if (data.delivery === 'email') setInfo('OTP sent to your registered email address.');
           else if (data.delivery === 'email+echo') { setInfo('OTP sent. Check your notification.'); showOtpPopup(data.devOtp); }
           else { setInfo('OTP sent. Check your notification.'); showOtpPopup(data.devOtp); }
         } else {
-          const u = await verifyLoginOtp({ phone: trimmed, otp });
-          nav(`/${u.role}`);
+          const u = await verifyLoginOtp({ phone: trimmed, otp, portal });
+          nav(u.role === 'district_manager' ? '/manager' : `/${u.role}`);
         }
       } catch (err) {
         setError(errorText(err));
@@ -106,13 +106,13 @@ export default function Login() {
     setBusy(true);
     try {
       if (!otpSent) {
-        const data = await login({ email: trimmed, password });
+        const data = await login({ email: trimmed, password, portal });
         setOtpSent(true);
         setInfo(data.delivery === 'email' ? 'OTP sent to your email address.' : 'OTP sent. Check your notification.');
         if (data.devOtp) showOtpPopup(data.devOtp);
       } else {
-        const u = await verifyEmailOtp({ email: trimmed, otp });
-        nav(`/${u.role}`);
+        const u = await verifyEmailOtp({ email: trimmed, otp, portal });
+        nav(u.role === 'district_manager' ? '/manager' : `/${u.role}`);
       }
     } catch (err) {
       setError(errorText(err));
@@ -134,9 +134,27 @@ export default function Login() {
       </section>
       <form className="card auth-form" onSubmit={handleSubmit}>
         <div className="auth-heading">
-          <span className="eyebrow">ServiceBridge</span>
-          <h2>{resetMode ? t('resetPassword') : t('login')}</h2>
-          <p>{resetMode ? t('forgotPasswordSub') : t('loginSub')}</p>
+          <span className="eyebrow">
+            {portal === 'admin' ? 'Super Admin Portal' : portal === 'manager' ? 'District Manager Portal' : 'ServiceBridge'}
+          </span>
+          <h2>
+            {resetMode
+              ? t('resetPassword')
+              : portal === 'admin'
+                ? 'Admin Login'
+                : portal === 'manager'
+                  ? 'District Manager Login'
+                  : t('login')}
+          </h2>
+          <p>
+            {resetMode
+              ? t('forgotPasswordSub')
+              : portal === 'admin'
+                ? 'Restricted to Super Admin accounts only.'
+                : portal === 'manager'
+                  ? 'Restricted to District Manager accounts only.'
+                  : t('loginSub')}
+          </p>
         </div>
         <label>{resetMode ? t('emailAddress') : t('emailOrMobile')}
           <input
@@ -239,7 +257,18 @@ export default function Login() {
             {t('backToLogin')}
           </button>
         )}
-        <p className="auth-switch">{t('newToSb')} <Link to="/register">{t('createAccount')}</Link></p>
+        {portal === 'user' ? (
+          <>
+            <p className="auth-switch">{t('newToSb')} <Link to="/register">{t('createAccount')}</Link></p>
+            <p className="auth-switch" style={{ marginTop: 4, fontSize: 12 }}>
+              Staff portals: <Link to="/manager/login">District Manager</Link> · <Link to="/admin/login">Super Admin</Link>
+            </p>
+          </>
+        ) : (
+          <p className="auth-switch">
+            Customer or Professional? <Link to="/login">Log in here</Link>
+          </p>
+        )}
       </form>
     </main>
   );

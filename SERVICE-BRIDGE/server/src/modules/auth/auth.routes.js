@@ -26,18 +26,40 @@ const registerSchema = z.object({
   referralCode: z.string().trim().max(16).optional().or(z.literal('')),
   acceptedTerms: z.boolean().refine((accepted) => accepted, 'You must agree to the Terms & Conditions'),
 });
-const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(256) });
+const portalSchema = z.enum(['user', 'manager', 'admin']).optional();
+const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(256), portal: portalSchema });
 const phoneOtpRequestSchema = z.object({
   phone: z.string().trim().regex(INDIAN_MOBILE_RE, 'Enter a valid 10-digit mobile number starting with 6-9'),
+  portal: portalSchema,
 });
 const phoneOtpVerifySchema = z.object({
   phone: z.string().trim().regex(INDIAN_MOBILE_RE, 'Enter a valid 10-digit mobile number starting with 6-9'),
   otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+  portal: portalSchema,
 });
 const emailOtpVerifySchema = z.object({
   email: z.string().trim().email().max(254),
   otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+  portal: portalSchema,
 });
+
+const PORTAL_ROLES = {
+  user: ['customer', 'professional'],
+  manager: ['district_manager'],
+  admin: ['admin'],
+};
+function assertPortalRole(portal, role) {
+  if (!portal || !PORTAL_ROLES[portal]) return;
+  if (!PORTAL_ROLES[portal].includes(role)) {
+    const msg =
+      portal === 'admin'
+        ? 'Only Super Admin accounts can log in on the /admin portal.'
+        : portal === 'manager'
+          ? 'Only District Manager accounts can log in on the /manager portal.'
+          : 'Admin and District Manager accounts must log in via /admin/login or /manager/login.';
+    throw new ApiError(403, msg);
+  }
+}
 const forgotPasswordSchema = z.object({
   email: z.string().trim().email().max(254),
 });
@@ -102,6 +124,7 @@ router.post('/login', authLimiter, validate(loginSchema), asyncHandler(async (re
   if (!user) throw new ApiError(404, 'The entered email does not exist');
   if (!(await user.comparePassword(req.body.password))) throw new ApiError(401, 'Incorrect password');
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  assertPortalRole(req.body.portal, user.role);
   if (env.nodeEnv === 'production' && !emailEnabled() && !env.demoOtpEcho) {
     throw new ApiError(503, 'Email OTP delivery is not configured. Add SMTP credentials before enabling email OTP login.');
   }
@@ -145,6 +168,7 @@ router.post('/login/email-otp/verify', authLimiter, validate(emailOtpVerifySchem
 
   const user = await User.findOne({ email });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  assertPortalRole(req.body.portal, user.role);
   const token = await setSession(res, user);
   res.json({ success: true, data: { user: publicUser(user), token } });
 }));
@@ -154,6 +178,7 @@ router.post('/login/otp/request', authLimiter, validate(phoneOtpRequestSchema), 
   const user = await User.findOne({ phone });
   if (!user) throw new ApiError(404, 'The entered phone number does not exist');
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  assertPortalRole(req.body.portal, user.role);
   if (env.nodeEnv === 'production' && !smsEnabled() && !emailEnabled() && !env.demoOtpEcho) {
     throw new ApiError(503, 'OTP delivery is not configured. Add MSG91 or SMTP credentials, or enable DEMO_OTP_ECHO.');
   }
@@ -205,6 +230,7 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
 
   const user = await User.findOne({ phone });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  assertPortalRole(req.body.portal, user.role);
   const token = await setSession(res, user);
   res.json({ success: true, data: { user: publicUser(user), token } });
 }));

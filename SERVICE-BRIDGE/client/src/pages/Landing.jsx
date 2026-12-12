@@ -111,7 +111,7 @@ export default function Landing() {
         ['/messages', 'Communication Box'],
       ]
     : [
-        ['/admin', t('proManagement')],
+        ['/manager', t('proManagement')],
         ['/admin/map', 'District Service Map'],
         ['/messages', 'Communication Box'],
         ['/admin/video', t('interviewTitle')],

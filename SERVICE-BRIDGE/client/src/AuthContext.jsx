@@ -22,7 +22,7 @@ export function AuthProvider({ children }) {
 
   const login = async (body) => { const r = await api.post('/auth/login', body); return r.data.data; };
   const verifyEmailOtp = async (body) => { const r = await api.post('/auth/login/email-otp/verify', body); setToken(r.data.data.token); setUser(r.data.data.user); return r.data.data.user; };
-  const requestLoginOtp = async (phone) => { const r = await api.post('/auth/login/otp/request', { phone }); return r.data.data; };
+  const requestLoginOtp = async (phone, portal) => { const r = await api.post('/auth/login/otp/request', { phone, ...(portal ? { portal } : {}) }); return r.data.data; };
   const verifyLoginOtp = async (body) => { const r = await api.post('/auth/login/otp/verify', body); setToken(r.data.data.token); setUser(r.data.data.user); return r.data.data.user; };
   const register = async (body) => { const r = await api.post('/auth/register', body); setToken(r.data.data.token); setUser(r.data.data.user); return r.data.data.user; };
   const logout = async () => {

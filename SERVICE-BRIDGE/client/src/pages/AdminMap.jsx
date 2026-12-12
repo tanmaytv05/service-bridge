@@ -64,7 +64,7 @@ export default function AdminMap() {
 
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToVerification')}</Link>
+      <Link to={isSuperAdmin ? '/admin' : '/manager'}>{t('backToVerification')}</Link>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
         <div>
           <h1 style={{ marginBottom: 4 }}>District Service Map</h1>

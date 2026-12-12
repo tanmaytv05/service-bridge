@@ -118,7 +118,7 @@ export default function AdminProfessionalDetail() {
     try {
       await api.delete(`/admin/professionals/${id}/permanent`);
       showAlertPopup('Removed account permanently deleted.', 'Deleted', false);
-      navigate('/admin');
+      navigate(isSuperAdmin ? '/admin' : '/manager');
     } catch (e) {
       const err = errorText(e);
       setMsg(err);
@@ -130,7 +130,7 @@ export default function AdminProfessionalDetail() {
 
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToVerification')}</Link>
+      <Link to={isSuperAdmin ? '/admin' : '/manager'}>{t('backToVerification')}</Link>
       {msg && <p className={msg.toLowerCase().includes('fail') || msg.toLowerCase().includes('error') || msg.toLowerCase().includes('required') || msg.toLowerCase().includes('must') ? 'error' : 'success'} role="alert" style={{ marginTop: 12 }}>{msg}</p>}
 
       {!sel ? (

@@ -31,14 +31,14 @@ export default function AdminAddProfessional() {
     try {
       await api.post('/admin/professionals', body);
       setMsg('Professional added and approved. Share the temporary password with them privately. They can add a camera photo and set a service location after signing in.');
-      setTimeout(() => navigate('/admin'), 1400);
+      setTimeout(() => navigate(isDistrictManager ? '/manager' : '/admin'), 1400);
     } catch (e) { setMsg(errorText(e)); }
     finally { setBusy(false); }
   }
 
   return (
     <main className="wrap narrow">
-      <Link to="/admin">{t('backToAdmin')}</Link>
+      <Link to={isDistrictManager ? '/manager' : '/admin'}>{t('backToAdmin')}</Link>
       <h1>{t('addProfessional').replace(/^\+\s*/, '')}</h1>
       <p>This creates an approved professional account. Keep the temporary password private.</p>
       <form className="card" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
