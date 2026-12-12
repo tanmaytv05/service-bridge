@@ -59,7 +59,7 @@ router.post('/:id/start', authorize('admin', 'district_manager'), asyncHandler(a
       throw new ApiError(403, 'You can only conduct interviews in your assigned district');
     }
   }
-  const s = await VideoVerification.findOneAndUpdate({ _id: req.params.id, status: 'REQUESTED' }, { status: 'LIVE', adminId: req.user._id, startedAt: new Date() }, { new: true });
+  const s = await VideoVerification.findOneAndUpdate({ _id: req.params.id, status: 'REQUESTED' }, { status: 'LIVE', adminId: req.user._id, startedAt: new Date() }, { returnDocument: 'after' });
   if (!s) throw new ApiError(409, 'This request is not waiting');
   const pro = await Professional.findById(s.professionalId).select('userId');
   if (pro) await notify(pro.userId, { type: 'video', title: 'Your interview is live', body: 'Open your profile and join the interview now.', link: '/profile' });
@@ -67,7 +67,7 @@ router.post('/:id/start', authorize('admin', 'district_manager'), asyncHandler(a
 }));
 
 router.post('/:id/result', authorize('admin', 'district_manager'), validate(z.object({ result: z.enum(['PASSED', 'FAILED']), notes: z.string().trim().max(500).optional() })), asyncHandler(async (req, res) => {
-  const s = await VideoVerification.findOneAndUpdate({ _id: req.params.id, status: 'LIVE', adminId: req.user._id }, { status: 'COMPLETED', result: req.body.result, notes: req.body.notes, endedAt: new Date() }, { new: true });
+  const s = await VideoVerification.findOneAndUpdate({ _id: req.params.id, status: 'LIVE', adminId: req.user._id }, { status: 'COMPLETED', result: req.body.result, notes: req.body.notes, endedAt: new Date() }, { returnDocument: 'after' });
   if (!s) throw new ApiError(409, 'Only your live session can be completed');
   await AuditLog.create({ adminId: req.user._id, action: `video_${req.body.result.toLowerCase()}`, targetType: 'VideoVerification', targetId: s._id, reason: req.body.notes });
   const pro = await Professional.findById(s.professionalId).select('userId');

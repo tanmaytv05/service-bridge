@@ -56,7 +56,7 @@ router.patch('/items/:itemId', authorize('admin'), validate(itemUpdateSchema), a
     const cat = await ServiceCategory.findOne({ slug: req.body.categorySlug });
     if (!cat) throw new ApiError(400, 'Selected service category does not exist');
   }
-  const item = await ServiceItem.findByIdAndUpdate(req.params.itemId, req.body, { new: true, runValidators: true });
+  const item = await ServiceItem.findByIdAndUpdate(req.params.itemId, req.body, { returnDocument: 'after', runValidators: true });
   if (!item) throw new ApiError(404, 'Service item not found');
   await AuditLog.create({ adminId: req.user._id, action: 'service_item_update', targetType: 'ServiceItem', targetId: item._id });
   res.json({ success: true, data: { item } });

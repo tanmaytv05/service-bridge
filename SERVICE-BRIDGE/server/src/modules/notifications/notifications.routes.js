@@ -46,7 +46,7 @@ router.post('/push/subscription', validate(subscriptionSchema), asyncHandler(asy
   await PushSubscription.findOneAndUpdate(
     { endpoint },
     { $set: { userId: req.user._id, endpoint, expirationTime: expirationTime ?? null, keys } },
-    { upsert: true, new: true, runValidators: true }
+    { upsert: true, returnDocument: 'after', runValidators: true }
   );
   res.status(201).json({ success: true, message: 'Phone notifications enabled on this device.' });
 }));

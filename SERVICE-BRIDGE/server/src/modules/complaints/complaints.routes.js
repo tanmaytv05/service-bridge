@@ -83,7 +83,7 @@ router.patch('/:id', authorize('admin', 'district_manager'), validate(updateSche
   const item = await Complaint.findOneAndUpdate(
     { _id: req.params.id, status: { $in: FROM[status] } },
     { status, isOpen: !closed, ...(decision && { adminDecision: decision }), ...(closed && { resolvedBy: req.user._id, resolvedAt: new Date() }) },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!item) throw new ApiError(409, 'This complaint cannot move to that status');
   await AuditLog.create({ adminId: req.user._id, action: `complaint_${status.toLowerCase()}`, targetType: 'Complaint', targetId: item._id, reason: decision });

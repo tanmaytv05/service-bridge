@@ -130,7 +130,7 @@ router.post('/login/email-otp/verify', authLimiter, validate(emailOtpVerifySchem
   const t = await AuthOtp.findOneAndUpdate(
     { _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } },
     { $inc: { attempts: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!t) throw new ApiError(429, 'Too many wrong attempts. Request a new OTP.');
   if (!safeEqual(hashAuthOtp('email', email, req.body.otp), t.otpHash)) {
@@ -190,7 +190,7 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
   const t = await AuthOtp.findOneAndUpdate(
     { _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } },
     { $inc: { attempts: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!t) throw new ApiError(429, 'Too many wrong attempts. Request a new OTP.');
   if (!safeEqual(hashAuthOtp('sms', phone, otp), t.otpHash)) {
@@ -246,7 +246,7 @@ router.post('/reset-password', authLimiter, validate(resetPasswordSchema), async
   const t = await AuthOtp.findOneAndUpdate(
     { _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } },
     { $inc: { attempts: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!t) throw new ApiError(429, 'Too many wrong attempts. Request a new OTP.');
   if (!safeEqual(hashAuthOtp('reset', email, req.body.otp), t.otpHash)) {

@@ -28,7 +28,7 @@ export async function markPaid({ orderId, paymentId }) {
       paidAt: new Date(),
       $unset: { failureReason: 1 },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!pay) {
@@ -80,7 +80,7 @@ export async function markPaid({ orderId, paymentId }) {
         rewardedAt: new Date(),
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (referral) {

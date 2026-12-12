@@ -88,7 +88,7 @@ router.post('/:id/:kind/verify', authorize('professional'), limiter, validate(z.
   if (rec.expiresAt.getTime() < Date.now()) throw new ApiError(400, 'OTP expired. Ask the customer for a new one.');
 
   // Count the attempt first (atomic), so parallel guesses cannot exceed the limit
-  const t = await OTPVerification.findOneAndUpdate({ _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } }, { $inc: { attempts: 1 } }, { new: true });
+  const t = await OTPVerification.findOneAndUpdate({ _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } }, { $inc: { attempts: 1 } }, { returnDocument: 'after' });
   if (!t) throw new ApiError(429, 'Too many wrong attempts. Ask the customer for a new OTP.');
   if (!safeEqual(hashOtp(b._id, cfg.type, req.body.otp), t.otpHash)) {
     throw new ApiError(400, `Incorrect OTP. ${t.maxAttempts - t.attempts} attempt(s) left.`);
@@ -100,7 +100,7 @@ router.post('/:id/:kind/verify', authorize('professional'), limiter, validate(z.
 
   const update = { status: cfg.to, $push: { history: { status: cfg.to, by: req.user._id } } };
   if (cfg.to === 'COMPLETED') update.isActive = false;
-  const booking = await Booking.findOneAndUpdate({ _id: b._id, status: cfg.from }, update, { new: true });
+  const booking = await Booking.findOneAndUpdate({ _id: b._id, status: cfg.from }, update, { returnDocument: 'after' });
   if (!booking) throw new ApiError(409, 'Booking status changed. Refresh and try again.');
   await notify(booking.customerId, { type: 'booking', title: cfg.to === 'IN_PROGRESS' ? 'Work has started' : 'Job completed', body: cfg.to === 'IN_PROGRESS' ? 'Arrival confirmed with your OTP.' : 'You can now pay for the service.', link: '/bookings' });
   res.json({ success: true, data: { booking } });

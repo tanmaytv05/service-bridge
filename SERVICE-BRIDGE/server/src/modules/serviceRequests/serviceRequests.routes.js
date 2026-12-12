@@ -73,7 +73,7 @@ router.get('/:id', authorize('customer'), asyncHandler(async (req, res) => {
 }));
 
 router.post('/:id/cancel', authorize('customer'), asyncHandler(async (req, res) => {
-  const item = await ServiceRequest.findOneAndUpdate({ _id: req.params.id, customerId: req.user._id, status: 'open' }, { status: 'cancelled' }, { new: true });
+  const item = await ServiceRequest.findOneAndUpdate({ _id: req.params.id, customerId: req.user._id, status: 'open' }, { status: 'cancelled' }, { returnDocument: 'after' });
   if (!item) throw new ApiError(409, 'Only open requests can be cancelled');
   await Quotation.updateMany({ requestId: item._id, status: 'submitted' }, { status: 'rejected' });
   res.json({ success: true, data: { item } });

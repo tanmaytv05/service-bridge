@@ -43,7 +43,7 @@ export const saveAadhaar = asyncHandler(async (req, res) => {
     updated = await Professional.findOneAndUpdate(
       { _id: profile._id },
       { $set: { aadhaarLast4: aadhaarNumber.slice(-4), aadhaarFingerprint: fingerprint, aadhaarChecksumValid: true, aadhaarConsentAt: new Date(), aadhaarStatus: 'pending' }, $unset: { aadhaarReviewNote: 1 } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
   } catch (error) {
     if (error.code === 11000) throw new ApiError(409, 'This Aadhaar number is already linked to another account');
@@ -71,7 +71,7 @@ export const saveLivePhoto = asyncHandler(async (req, res) => {
   const p = await Professional.findOneAndUpdate(
     { userId: req.user._id },
     { livePhotoData: data, livePhotoCapturedAt: new Date() },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   res.json({ success: true, data: { capturedAt: p.livePhotoCapturedAt } });
 });
@@ -84,7 +84,7 @@ export const saveProfile = asyncHandler(async (req, res) => {
   const profile = await Professional.findOneAndUpdate(
     { userId: req.user._id },
     { ...req.body, userId: req.user._id },
-    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
   );
   res.json({ success: true, data: { profile } });
 });
@@ -122,7 +122,7 @@ export const updateDocument = asyncHandler(async (req, res) => {
   const doc = await VerificationDocument.findOneAndUpdate(
     { _id: req.params.docId, professionalId: p._id },
     { $set: { docType, documentRef: documentRef || '', ...(photoData ? { photoData } : {}) } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!doc) throw new ApiError(404, 'Document not found');
   if (p.docChangeRequested) {
@@ -147,7 +147,7 @@ export const setNotificationTiming = asyncHandler(async (req, res) => {
   const p = await Professional.findOneAndUpdate(
     { userId: req.user._id },
     { $set: { notificationTiming: req.body } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!p) throw new ApiError(400, 'Save your profile first');
   res.json({ success: true, data: { notificationTiming: p.notificationTiming } });
@@ -175,14 +175,14 @@ export const setLocation = asyncHandler(async (req, res) => {
   const p = await Professional.findOneAndUpdate(
     { userId: req.user._id },
     { location: { type: 'Point', coordinates: [req.body.lng, req.body.lat] } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!p) throw new ApiError(400, 'Save your profile first');
   res.json({ success: true, data: { profile: p } });
 });
 
 export const setAvailability = asyncHandler(async (req, res) => {
-  const p = await Professional.findOneAndUpdate({ userId: req.user._id }, { availability: req.body.availability }, { new: true });
+  const p = await Professional.findOneAndUpdate({ userId: req.user._id }, { availability: req.body.availability }, { returnDocument: 'after' });
   if (!p) throw new ApiError(400, 'Save your profile first');
   res.json({ success: true, data: { profile: p } });
 });

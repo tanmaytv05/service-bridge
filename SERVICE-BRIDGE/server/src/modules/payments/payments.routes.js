@@ -64,7 +64,7 @@ router.get('/mine', authorize('customer'), asyncHandler(async (req, res) => {
 router.post('/:id/refund-request', authorize('customer'), validate(z.object({ reason: z.string().trim().min(3).max(300) })), asyncHandler(async (req, res) => {
   const pay = await Payment.findOneAndUpdate(
     { _id: req.params.id, customerId: req.user._id, status: 'PAID', refundStatus: { $in: ['NONE', 'REJECTED'] } },
-    { refundStatus: 'REQUESTED', refundReason: req.body.reason }, { new: true });
+    { refundStatus: 'REQUESTED', refundReason: req.body.reason }, { returnDocument: 'after' });
   if (!pay) throw new ApiError(409, 'A refund cannot be requested for this payment');
   res.json({ success: true, data: { payment: pay } });
 }));
@@ -81,13 +81,13 @@ router.get('/', authorize('admin'), asyncHandler(async (req, res) => {
 router.post('/:id/refund/decision', authorize('admin'), validate(z.object({ decision: z.enum(['approve', 'reject']) })), asyncHandler(async (req, res) => {
   const { decision } = req.body;
   if (decision === 'reject') {
-    const p = await Payment.findOneAndUpdate({ _id: req.params.id, refundStatus: 'REQUESTED' }, { refundStatus: 'REJECTED' }, { new: true });
+    const p = await Payment.findOneAndUpdate({ _id: req.params.id, refundStatus: 'REQUESTED' }, { refundStatus: 'REJECTED' }, { returnDocument: 'after' });
     if (!p) throw new ApiError(409, 'No pending refund request');
     await AuditLog.create({ adminId: req.user._id, action: 'refund_reject', targetType: 'Payment', targetId: p._id });
     return res.json({ success: true, data: { payment: p } });
   }
   needGateway();
-  const pay = await Payment.findOneAndUpdate({ _id: req.params.id, status: 'PAID', refundStatus: 'REQUESTED' }, { refundStatus: 'PROCESSING' }, { new: true });
+  const pay = await Payment.findOneAndUpdate({ _id: req.params.id, status: 'PAID', refundStatus: 'REQUESTED' }, { refundStatus: 'PROCESSING' }, { returnDocument: 'after' });
   if (!pay) throw new ApiError(409, 'No pending refund request');
   const revert = () => Payment.updateOne({ _id: pay._id }, { refundStatus: 'REQUESTED' });
   const payout = await Payout.findOne({ paymentId: pay._id });
@@ -100,7 +100,7 @@ router.post('/:id/refund/decision', authorize('admin'), validate(z.object({ deci
   const reversedReferral = await Referral.findOneAndUpdate(
     { status: 'REWARDED', qualifyingBookingId: pay.bookingId },
     { $set: { status: 'REVERSED', reversedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (reversedReferral) await AuditLog.create({ adminId: req.user._id, action: 'referral_reward_reversed', targetType: 'Referral', targetId: reversedReferral._id, reason: 'Qualifying booking refunded' });
   await AuditLog.create({ adminId: req.user._id, action: 'refund_approve', targetType: 'Payment', targetId: pay._id });

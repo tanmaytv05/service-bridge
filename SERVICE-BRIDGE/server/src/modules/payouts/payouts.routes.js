@@ -30,7 +30,7 @@ router.get('/', authorize('admin'), asyncHandler(async (req, res) => {
 
 // Settlement is recorded manually in this prototype (no live payout provider is connected)
 router.patch('/:id/mark-paid', authorize('admin'), validate(z.object({ reference: z.string().trim().min(3).max(80) })), asyncHandler(async (req, res) => {
-  const p = await Payout.findOneAndUpdate({ _id: req.params.id, status: 'PENDING' }, { status: 'PAID', reference: req.body.reference, paidAt: new Date() }, { new: true });
+  const p = await Payout.findOneAndUpdate({ _id: req.params.id, status: 'PENDING' }, { status: 'PAID', reference: req.body.reference, paidAt: new Date() }, { returnDocument: 'after' });
   if (!p) throw new ApiError(409, 'Only pending payouts can be marked as paid');
   await AuditLog.create({ adminId: req.user._id, action: 'payout_paid', targetType: 'Payout', targetId: p._id, reason: req.body.reference });
   res.json({ success: true, data: { payout: p } });

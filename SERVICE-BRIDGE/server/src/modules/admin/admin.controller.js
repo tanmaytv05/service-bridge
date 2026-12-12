@@ -134,7 +134,7 @@ export const requestDocumentChange = asyncHandler(async (req, res) => {
   const p = await Professional.findByIdAndUpdate(
     req.params.id,
     { $set: { docChangeRequested: true, docChangeNote: parsed.data.note } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!p) throw new ApiError(404, 'Professional not found');
   await AuditLog.create({ adminId: req.user._id, action: 'request_document_change', targetType: 'Professional', targetId: p._id, reason: parsed.data.note });
@@ -261,7 +261,7 @@ export const removeDistrictManager = asyncHandler(async (req, res) => {
   const m = await User.findOneAndUpdate(
     { _id: req.params.id, role: 'district_manager' },
     { $set: { status: 'removed' } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!m) throw new ApiError(404, 'District manager not found');
   await AuditLog.create({ adminId: req.user._id, action: 'district_manager_removed', targetType: 'User', targetId: m._id, reason: m.managedDistrict });

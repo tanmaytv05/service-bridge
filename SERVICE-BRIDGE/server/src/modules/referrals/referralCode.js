@@ -16,7 +16,7 @@ export async function ensureReferralCode(userId) {
       const updated = await User.findOneAndUpdate(
         { _id: userId, $or: [{ referralCode: { $exists: false } }, { referralCode: null }, { referralCode: '' }] },
         { $set: { referralCode: createReferralCode() } },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       ).select('referralCode');
       if (updated) return updated;
     } catch (error) {

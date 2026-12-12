@@ -93,7 +93,7 @@ router.post('/:id/cancel', authorize('customer', 'professional'), validate(z.obj
   const updated = await Booking.findOneAndUpdate(
     { _id: b._id, status: 'CONFIRMED' },
     { status: 'CANCELLED', isActive: false, cancelReason: req.body.reason, $push: { history: { status: 'CANCELLED', by: req.user._id } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) throw new ApiError(409, 'Only confirmed bookings can be cancelled');
   const otherUser = String(req.user._id) === String(updated.customerId) ? (await Professional.findById(updated.professionalId))?.userId : updated.customerId;
@@ -106,7 +106,7 @@ router.post('/:id/ready', authorize('professional'), asyncHandler(async (req, re
   const booking = pro && (await Booking.findOneAndUpdate(
     { _id: req.params.id, professionalId: pro._id, status: 'IN_PROGRESS' },
     { status: 'COMPLETION_PENDING', $push: { history: { status: 'COMPLETION_PENDING', by: req.user._id } } },
-    { new: true }
+    { returnDocument: 'after' }
   ));
   if (!booking) throw new ApiError(409, 'Only a booking in progress can be marked ready for completion');
   await notify(booking.customerId, { type: 'booking', title: 'Work finished', body: 'Confirm the work and get the completion OTP.', link: '/bookings' });
@@ -124,7 +124,7 @@ router.post('/:id/extra-parts', authorize('professional'), validate(extraPartSch
   const booking = await Booking.findOneAndUpdate(
     { _id: req.params.id, professionalId: pro._id, status: { $in: ['IN_PROGRESS', 'COMPLETION_PENDING'] }, paymentStatus: 'UNPAID' },
     { $push: { extraParts: { title: req.body.title, amountPaise: req.body.price * 100, status: 'PENDING' } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!booking) throw new ApiError(409, 'Extra parts can only be added while the job is in progress and unpaid');
   await notify(booking.customerId, {
@@ -167,7 +167,7 @@ router.post('/:id/extra-parts/:partId/decision', authorize('customer'), validate
       'extraParts.status': 'PENDING',
     },
     update,
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!booking) throw new ApiError(409, 'This extra part has already been decided');
 
@@ -195,7 +195,7 @@ router.post('/:id/location', authorize('professional'), validate(liveLocSchema),
   const booking = await Booking.findOneAndUpdate(
     { _id: req.params.id, professionalId: pro._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } },
     { $set: { proLiveLocation: loc } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!booking) throw new ApiError(409, 'Live location is only active for ongoing bookings');
   getIO()?.to(`user:${booking.customerId}`).emit('booking:location', { bookingId: String(booking._id), ...loc });
@@ -221,7 +221,7 @@ router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler
         },
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   ).populate({ path: 'professionalId', select: 'userId city', populate: { path: 'userId', select: 'name phone' } });
   if (!booking) throw new ApiError(404, 'Active booking not found');
 
