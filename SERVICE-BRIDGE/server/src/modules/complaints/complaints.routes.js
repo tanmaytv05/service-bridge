@@ -26,9 +26,10 @@ router.use(protect);
 
 router.post('/', authorize('customer', 'professional'), validate(createSchema), asyncHandler(async (req, res) => {
   const b = await Booking.findById(req.body.bookingId);
+  const proForBooking = b ? await Professional.findById(b.professionalId).select('userId city') : null;
   let against = null;
   if (b && req.user.role === 'customer' && String(b.customerId) === String(req.user._id)) {
-    against = (await Professional.findById(b.professionalId))?.userId;
+    against = proForBooking?.userId;
   } else if (b && req.user.role === 'professional') {
     const pro = await Professional.findOne({ userId: req.user._id });
     if (pro && String(pro._id) === String(b.professionalId)) against = b.customerId;
@@ -37,7 +38,14 @@ router.post('/', authorize('customer', 'professional'), validate(createSchema), 
   let item;
   try { item = await Complaint.create({ ...req.body, raisedBy: req.user._id, raisedByRole: req.user.role, againstUserId: against }); }
   catch (e) { if (e.code === 11000) throw new ApiError(409, 'You already have an open complaint for this booking'); throw e; }
-  const admins = await User.find({ role: { $in: ['admin', 'district_manager'] }, status: 'active' }).select('_id');
+  const proCity = proForBooking?.city || '';
+  const admins = await User.find({
+    status: 'active',
+    $or: [
+      { role: 'admin' },
+      ...(proCity ? [{ role: 'district_manager', managedDistrict: new RegExp(`^${String(proCity).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }] : []),
+    ],
+  }).select('_id');
   await Promise.all(admins.map((a) => notify(a._id, { type: 'complaint', title: 'New complaint', body: `${req.user.name} reported a ${req.body.type.replace('_', ' ')} issue.`, link: '/admin/complaints' })));
   res.status(201).json({ success: true, data: { item } });
 }));
@@ -48,11 +56,28 @@ router.get('/mine', authorize('customer', 'professional'), asyncHandler(async (r
 
 router.get('/', authorize('admin', 'district_manager'), asyncHandler(async (req, res) => {
   const filter = ['OPEN', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED'].includes(req.query.status) ? { status: req.query.status } : {};
-  const items = await Complaint.find(filter).sort({ createdAt: -1 }).limit(100).populate('raisedBy', 'name role').populate('againstUserId', 'name role');
+  let items = await Complaint.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate('raisedBy', 'name role')
+    .populate('againstUserId', 'name role')
+    .populate({ path: 'bookingId', select: 'professionalId', populate: { path: 'professionalId', select: 'city' } });
+  if (req.user.role === 'district_manager') {
+    const mine = String(req.user.managedDistrict || '').trim().toLowerCase();
+    if (!mine) throw new ApiError(403, 'No district assigned to your manager account');
+    items = items.filter((c) => String(c.bookingId?.professionalId?.city || '').trim().toLowerCase() === mine);
+  }
   res.json({ success: true, data: { items } });
 }));
 
 router.patch('/:id', authorize('admin', 'district_manager'), validate(updateSchema), asyncHandler(async (req, res) => {
+  if (req.user.role === 'district_manager') {
+    const existing = await Complaint.findById(req.params.id).populate({ path: 'bookingId', select: 'professionalId', populate: { path: 'professionalId', select: 'city' } });
+    if (!existing) throw new ApiError(404, 'Complaint not found');
+    const mine = String(req.user.managedDistrict || '').trim().toLowerCase();
+    const proCity = String(existing.bookingId?.professionalId?.city || '').trim().toLowerCase();
+    if (!mine || proCity !== mine) throw new ApiError(403, 'You can only manage complaints in your assigned district');
+  }
   const { status, decision } = req.body;
   const closed = status !== 'UNDER_INVESTIGATION';
   const item = await Complaint.findOneAndUpdate(

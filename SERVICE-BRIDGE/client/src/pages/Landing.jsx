@@ -221,7 +221,7 @@ export default function Landing() {
             </div>
           )}
         </section>
-      ) : (
+      ) : !isOps ? (
         <section className="wrap">
           <h2>{t('servicesHeading')}</h2>
           <div className="grid">
@@ -240,7 +240,7 @@ export default function Landing() {
             ))}
           </div>
         </section>
-      )}
+      ) : null}
 
       {!isOps && (
         <section className="band">
