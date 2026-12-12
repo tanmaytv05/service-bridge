@@ -18,6 +18,8 @@ export default function AdminHome() {
   const [reason, setReason] = useState('');
   const [aadhaarNote, setAadhaarNote] = useState('');
   const [docNote, setDocNote] = useState('');
+  const [recType, setRecType] = useState('approve');
+  const [recNote, setRecNote] = useState('');
   const [removeReason, setRemoveReason] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -25,7 +27,7 @@ export default function AdminHome() {
   useEffect(() => { setSel(null); loadList(); }, [status]);
 
   const open = async (id) => {
-    try { setSel((await api.get(`/admin/professionals/${id}`)).data.data); setReason(''); setAadhaarNote(''); setDocNote(''); setRemoveReason(''); setMsg(''); }
+    try { setSel((await api.get(`/admin/professionals/${id}`)).data.data); setReason(''); setAadhaarNote(''); setDocNote(''); setRecType('approve'); setRecNote(''); setRemoveReason(''); setMsg(''); }
     catch (e) { setMsg(errorText(e)); }
   };
   async function decide(decision) {
@@ -41,6 +43,11 @@ export default function AdminHome() {
   async function reqDocChange() {
     setMsg('');
     try { await api.patch(`/admin/professionals/${sel.profile._id}/request-document-change`, { note: docNote }); await open(sel.profile._id); setMsg('Document change requested.'); }
+    catch (e) { setMsg(errorText(e)); }
+  }
+  async function sendRecommendation() {
+    setMsg('');
+    try { await api.patch(`/admin/professionals/${sel.profile._id}/recommend`, { recommendation: recType, note: recNote }); await open(sel.profile._id); setMsg('Recommendation sent to Super Admin.'); }
     catch (e) { setMsg(errorText(e)); }
   }
   async function remove() {
@@ -163,7 +170,41 @@ export default function AdminHome() {
                 </section>
               )}
 
-              {(sel.profile.status === 'under_review' || sel.profile.status === 'suspended') && <>
+              {sel.profile.managerRecommendation?.recommendation && (
+                <section className="card" style={{ margin: '10px 0', borderLeft: '4px solid var(--g)' }}>
+                  <strong>District Manager Recommendation: {sel.profile.managerRecommendation.recommendation.toUpperCase()}</strong>
+                  <p style={{ margin: '4px 0 0' }}>{sel.profile.managerRecommendation.note}</p>
+                  {sel.profile.managerRecommendation.by?.name && (
+                    <small>Sent by {sel.profile.managerRecommendation.by.name}</small>
+                  )}
+                </section>
+              )}
+
+              {!isSuperAdmin && sel.profile.status !== 'removed' && (
+                <section className="card" style={{ margin: '10px 0' }}>
+                  <strong>Approach / Recommend to Super Admin</strong>
+                  <small style={{ display: 'block', margin: '4px 0 8px', color: 'var(--mut)' }}>
+                    Only Super Admin can make final Approve, Reject, or Suspend decisions. Send your verification findings to Super Admin.
+                  </small>
+                  <label>
+                    Recommendation
+                    <select value={recType} onChange={(e) => setRecType(e.target.value)}>
+                      <option value="approve">Recommend Approval</option>
+                      <option value="reject">Recommend Rejection</option>
+                      <option value="escalate">Escalate / Flag for Admin</option>
+                    </select>
+                  </label>
+                  <label>
+                    Note to Super Admin (required)
+                    <input value={recNote} onChange={(e) => setRecNote(e.target.value)} minLength={3} maxLength={300} placeholder="e.g. Aadhaar, documents and interview verified" />
+                  </label>
+                  <button type="button" className="btn" disabled={recNote.trim().length < 3} onClick={sendRecommendation}>
+                    Send to Super Admin
+                  </button>
+                </section>
+              )}
+
+              {isSuperAdmin && (sel.profile.status === 'under_review' || sel.profile.status === 'suspended') && <>
                 <label>Reason (required for reject or suspend)<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></label>
                 <div className="row">
                   <button className="btn" onClick={() => decide('approve')}>Approve application</button>

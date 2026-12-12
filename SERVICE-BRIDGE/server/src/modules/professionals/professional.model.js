@@ -37,6 +37,12 @@ const professionalSchema = new mongoose.Schema(
     livePhotoCapturedAt: Date,
     docChangeRequested: { type: Boolean, default: false },
     docChangeNote: { type: String, maxlength: 300 },
+    managerRecommendation: {
+      recommendation: { type: String, enum: ['approve', 'reject', 'escalate'] },
+      note: { type: String, maxlength: 300 },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      at: Date,
+    },
     notificationTiming: {
       enabled: { type: Boolean, default: true },
       startTime: { type: String, default: '08:00', match: /^([01]\d|2[0-3]):[0-5]\d$/ },
