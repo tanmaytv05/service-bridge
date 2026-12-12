@@ -51,6 +51,22 @@ export const listProfessionals = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { items } });
 });
 
+export const getProfessionalsMap = asyncHandler(async (req, res) => {
+  const filter = PRO_STATUSES.includes(req.query.status) ? { status: req.query.status } : { status: { $ne: 'removed' } };
+  if (req.user.role === 'district_manager') {
+    if (!req.user.managedDistrict) throw new ApiError(403, 'No district assigned to your manager account');
+    filter.city = new RegExp(`^${escapeRx(req.user.managedDistrict)}$`, 'i');
+  } else if (req.query.city) {
+    filter.city = new RegExp(`^${escapeRx(req.query.city)}$`, 'i');
+  }
+  const items = await Professional.find(filter)
+    .select('userId city categories availability status location serviceAreas experienceYears ratingAvg')
+    .populate('userId', 'name phone email')
+    .sort({ updatedAt: -1 })
+    .limit(200);
+  res.json({ success: true, data: { items } });
+});
+
 export const getProfessional = asyncHandler(async (req, res) => {
   const profile = await Professional.findById(req.params.id)
     .select('+livePhotoData')

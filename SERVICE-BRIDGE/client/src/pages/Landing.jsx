@@ -111,6 +111,7 @@ export default function Landing() {
       ]
     : [
         ['/admin', t('proManagement')],
+        ['/admin/map', 'District Service Map'],
         ['/admin/video', t('interviewTitle')],
         ['/admin/complaints', t('complaints')],
       ];

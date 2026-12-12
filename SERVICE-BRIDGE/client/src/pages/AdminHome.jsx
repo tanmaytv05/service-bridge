@@ -76,8 +76,10 @@ export default function AdminHome() {
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
         { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
         { to: '/admin/district-managers', title: t('districtManagersTitle'), desc: t('districtManagersCardDesc') },
+        { to: '/admin/map', title: 'District Service Map', desc: 'View professionals plotted on the city map' },
       ]
     : [
+        { to: '/admin/map', title: 'District Service Map', desc: 'View professionals in your assigned city on the map' },
         { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
       ];

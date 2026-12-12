@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-export default function MapView({ center, items = [] }) {
+export default function MapView({ center, centerLabel = 'Search centre', items = [] }) {
   const ref = useRef(null);
   const mapRef = useRef(null);
   const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
@@ -31,7 +31,7 @@ export default function MapView({ center, items = [] }) {
       weight: 2,
     })
       .addTo(map)
-      .bindPopup('<strong>Search centre</strong>');
+      .bindPopup(`<strong>${String(centerLabel).replace(/[<>&]/g, '')}</strong>`);
 
     items.forEach((i) => {
       const coords = i.location?.coordinates;
@@ -41,6 +41,10 @@ export default function MapView({ center, items = [] }) {
       const strong = document.createElement('strong');
       strong.textContent = i.name || 'Professional';
       popupEl.appendChild(strong);
+      if (i.subtitle) {
+        popupEl.appendChild(document.createElement('br'));
+        popupEl.appendChild(document.createTextNode(i.subtitle));
+      }
       if (i.distanceKm != null) {
         popupEl.appendChild(document.createElement('br'));
         popupEl.appendChild(document.createTextNode(`${i.distanceKm} km away`));

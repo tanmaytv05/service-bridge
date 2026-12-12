@@ -26,6 +26,7 @@ import ProfessionalReviews from './pages/ProfessionalReviews.jsx';
 import AdminComplaints from './pages/AdminComplaints.jsx';
 import AdminAnalytics from './pages/AdminAnalytics.jsx';
 import AdminDistrictManagers from './pages/AdminDistrictManagers.jsx';
+import AdminMap from './pages/AdminMap.jsx';
 import Notifications from './pages/Notifications.jsx';
 import NotificationBell from './pages/NotificationBell.jsx';
 import Referrals from './pages/Referrals.jsx';
@@ -264,6 +265,7 @@ export default function App() {
         <Route path="/professional/reviews" element={<ProtectedRoute roles={['professional']}><ProfessionalReviews /></ProtectedRoute>} />
         <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminComplaints /></ProtectedRoute>} />
         <Route path="/admin/analytics" element={<ProtectedRoute roles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
+        <Route path="/admin/map" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminMap /></ProtectedRoute>} />
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute roles={['customer', 'professional']}><Support /></ProtectedRoute>} />
         <Route path="*" element={<p className="center">Page not found.</p>} />
