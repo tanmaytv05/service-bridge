@@ -19,8 +19,6 @@ export default function AdminProfessionalDetail() {
   const [reason, setReason] = useState('');
   const [aadhaarNote, setAadhaarNote] = useState('');
   const [docNote, setDocNote] = useState('');
-  const [recType, setRecType] = useState('approve');
-  const [recNote, setRecNote] = useState('');
   const [removeReason, setRemoveReason] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,23 +91,6 @@ export default function AdminProfessionalDetail() {
     }
   }
 
-  async function sendRecommendation() {
-    setBusy(true);
-    setMsg('');
-    try {
-      await api.patch(`/admin/professionals/${id}/recommend`, { recommendation: recType, note: recNote });
-      await load();
-      setMsg('Note sent to Super Admin.');
-      showAlertPopup('Your note has been sent to Super Admin.', 'Sent to Admin', false);
-    } catch (e) {
-      const err = errorText(e);
-      setMsg(err);
-      showAlertPopup(err, 'Failed', true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function remove() {
     if (!sel || !window.confirm(`Remove ${sel.profile.userId?.name || 'this professional'} from ServiceBridge?`)) return;
     setBusy(true);
@@ -163,6 +144,12 @@ export default function AdminProfessionalDetail() {
             <span className={`badge ${sel.profile.status}`}>{sel.profile.status.replace('_', ' ')}</span>
           </h1>
           {sel.profile.addedByAdmin && <p><strong>Added by admin</strong></p>}
+          {sel.profile.reviewedBy?.name && (
+            <p>
+              <strong>{sel.profile.status === 'approved' ? 'Approved by' : sel.profile.status === 'rejected' ? 'Rejected by' : 'Reviewed by'}:</strong>{' '}
+              {sel.profile.reviewedBy.name} ({sel.profile.reviewedBy.role === 'admin' ? 'Super Admin' : 'District Manager'})
+            </p>
+          )}
           <p>{sel.profile.userId?.email} · {sel.profile.userId?.phone} · <strong>{sel.profile.city}</strong></p>
           <p>
             <strong>Categories:</strong> {sel.profile.categories.join(', ')}<br />
@@ -230,35 +217,6 @@ export default function AdminProfessionalDetail() {
                 )}
               </div>
               <small>Application approval requires an approved Aadhaar check, a saved photo, and a passed video interview check.</small>
-            </section>
-          )}
-
-          {sel.profile.managerRecommendation?.recommendation && (
-            <section className="card" style={{ margin: '10px 0', borderLeft: '4px solid #0284c7' }}>
-              <strong>District Manager Note: {sel.profile.managerRecommendation.recommendation.toUpperCase()}</strong>
-              <p style={{ margin: '4px 0 0' }}>{sel.profile.managerRecommendation.note}</p>
-              {sel.profile.managerRecommendation.by?.name && <small>Sent by {sel.profile.managerRecommendation.by.name}</small>}
-            </section>
-          )}
-
-          {!isSuperAdmin && sel.profile.status !== 'removed' && (
-            <section className="card" style={{ margin: '10px 0' }}>
-              <strong>Approach / Escalate to Super Admin</strong>
-              <label>
-                Note type
-                <select value={recType} onChange={(e) => setRecType(e.target.value)}>
-                  <option value="approve">Recommend Approval</option>
-                  <option value="reject">Recommend Rejection</option>
-                  <option value="escalate">Escalate / Flag for Super Admin</option>
-                </select>
-              </label>
-              <label>
-                Note to Super Admin (required)
-                <input value={recNote} onChange={(e) => setRecNote(e.target.value)} minLength={3} maxLength={300} placeholder="e.g. Verified in Shivamogga, ready for review" />
-              </label>
-              <button type="button" className="btn ghost" disabled={busy || recNote.trim().length < 3} onClick={sendRecommendation}>
-                Send Note to Super Admin
-              </button>
             </section>
           )}
 
