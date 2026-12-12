@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, setToken } from './api.js';
+import { showAlertPopup } from './utils/otpPopup.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -10,6 +11,13 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     api.get('/auth/me').then((r) => setUser(r.data.data.user)).catch(() => { setToken(null); setUser(null); }).finally(() => setLoading(false));
+    const onExpired = (e) => {
+      setToken(null);
+      setUser(null);
+      showAlertPopup(e.detail?.message || 'You were logged out because your account was signed in on another device.', 'Logged Out', true);
+    };
+    window.addEventListener('sb-session-expired', onExpired);
+    return () => window.removeEventListener('sb-session-expired', onExpired);
   }, []);
 
   const login = async (body) => { const r = await api.post('/auth/login', body); return r.data.data; };

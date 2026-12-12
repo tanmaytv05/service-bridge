@@ -32,10 +32,10 @@ router.get('/professionals/:id', authorize('admin', 'district_manager'), getProf
 router.patch('/professionals/:id/aadhaar', authorize('admin', 'district_manager'), reviewAadhaar);
 router.patch('/professionals/:id/request-document-change', authorize('admin', 'district_manager'), requestDocumentChange);
 router.patch('/professionals/:id/recommend', authorize('admin', 'district_manager'), recommendToAdmin);
+router.patch('/professionals/:id/decision', authorize('admin', 'district_manager'), validate(decisionSchema), decide);
+router.post('/professionals', authorize('admin', 'district_manager'), addProfessional);
 
-// Super Admin ONLY (District Managers cannot approve/reject/suspend, add/remove pros, or manage managers)
-router.patch('/professionals/:id/decision', authorize('admin'), validate(decisionSchema), decide);
-router.post('/professionals', authorize('admin'), addProfessional);
+// Super Admin ONLY (District Managers cannot remove/delete pros or manage categories/payouts/managers)
 router.delete('/professionals/:id/permanent', authorize('admin'), permanentDeleteProfessional);
 router.delete('/professionals/:id', authorize('admin'), removeProfessional);
 router.get('/district-managers', authorize('admin'), listDistrictManagers);

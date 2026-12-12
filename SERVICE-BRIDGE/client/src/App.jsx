@@ -33,6 +33,8 @@ import Referrals from './pages/Referrals.jsx';
 import Terms from './pages/Terms.jsx';
 import Profile from './pages/Profile.jsx';
 import Support from './pages/Support.jsx';
+import AdminProfessionalDetail from './pages/AdminProfessionalDetail.jsx';
+import Messages from './pages/Messages.jsx';
 import InstallAppButton from './components/InstallAppButton.jsx';
 
 function OtpToast() {
@@ -202,6 +204,7 @@ function Nav() {
                 {user.role === 'professional' && <Link to="/professional/reviews" style={linkStyle(pathname === '/professional/reviews')} onClick={close}>{t('reviews')}</Link>}
                 {(user.role === 'customer' || user.role === 'professional') && <Link to="/bookings" style={linkStyle(pathname === '/bookings')} onClick={close}>{t('bookings')}</Link>}
                 {(user.role === 'customer' || user.role === 'professional') && <Link to="/support" style={linkStyle(pathname === '/support')} onClick={close}>{t('customerCare')}</Link>}
+                {(user.role === 'admin' || user.role === 'district_manager' || user.role === 'professional') && <Link to="/messages" style={linkStyle(pathname === '/messages')} onClick={close}>Communication Box</Link>}
                 <Link to="/notifications" style={linkStyle(pathname === '/notifications')} onClick={close}>{t('notifications')}</Link>
                 <Link to="/profile" style={linkStyle(pathname === '/profile')} onClick={close}>{t('profile')}</Link>
                 <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--bd)', display: 'grid', gap: 8 }}>
@@ -249,7 +252,8 @@ export default function App() {
         <Route path="/customer/referrals" element={<ProtectedRoute roles={['customer']}><Referrals /></ProtectedRoute>} />
         <Route path="/professional" element={<ProtectedRoute roles={['professional']}><ProfessionalHome /></ProtectedRoute>} />
         <Route path="/admin/categories" element={<ProtectedRoute roles={['admin']}><AdminCategories /></ProtectedRoute>} />
-        <Route path="/admin/professionals/new" element={<ProtectedRoute roles={['admin']}><AdminAddProfessional /></ProtectedRoute>} />
+        <Route path="/admin/professionals/new" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminAddProfessional /></ProtectedRoute>} />
+        <Route path="/admin/professionals/:id" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminProfessionalDetail /></ProtectedRoute>} />
         <Route path="/admin/district-managers" element={<ProtectedRoute roles={['admin']}><AdminDistrictManagers /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminHome /></ProtectedRoute>} />
         <Route path="/district_manager" element={<Navigate to="/admin" replace />} />
@@ -268,6 +272,7 @@ export default function App() {
         <Route path="/admin/map" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminMap /></ProtectedRoute>} />
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute roles={['customer', 'professional']}><Support /></ProtectedRoute>} />
+        <Route path="/messages" element={<ProtectedRoute roles={['admin', 'district_manager', 'professional']}><Messages /></ProtectedRoute>} />
         <Route path="*" element={<p className="center">Page not found.</p>} />
       </Routes>
     </>

@@ -13,6 +13,7 @@ const userSchema = new mongoose.Schema({
   referralCode: { type: String, trim: true, uppercase: true, unique: true, sparse: true, maxlength: 16 },
   termsAcceptedAt: { type: Date, default: null },
   termsVersion: { type: String, default: null, maxlength: 40 },
+  sessionTokenId: { type: String, default: '' },
 }, { timestamps: true });
 
 userSchema.pre('save', async function hashPassword() {

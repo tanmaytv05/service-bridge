@@ -13,6 +13,9 @@ export const protect = asyncHandler(async (req, res, next) => {
   catch { throw new ApiError(401, 'Your session has expired. Please log in again'); }
   const user = await User.findById(payload.id);
   if (!user || user.status !== 'active') throw new ApiError(401, 'Your account is unavailable');
+  if (user.sessionTokenId && payload.sid !== user.sessionTokenId) {
+    throw new ApiError(401, 'You were logged out because your account was signed in on another device.');
+  }
   req.user = user;
   next();
 });

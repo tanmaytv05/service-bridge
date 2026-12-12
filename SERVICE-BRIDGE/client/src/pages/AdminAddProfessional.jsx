@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import { CITIES } from '../cities.js';
 import '../phase2.css';
 
 export default function AdminAddProfessional() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isDistrictManager = user?.role === 'district_manager';
+  const defaultCity = isDistrictManager ? (user.managedDistrict || 'Shivamogga') : 'Shivamogga';
   const { t, tCat } = useLang();
   const [categories, setCategories] = useState([]);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', city: 'Shivamogga', tempPassword: '', categories: [], skills: '', experienceYears: 0, lat: '', lng: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', city: defaultCity, tempPassword: '', categories: [], skills: '', experienceYears: 0, lat: '', lng: '' });
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get('/categories').then((r) => setCategories(r.data.data.items)).catch((e) => setMsg(errorText(e))); }, []);
@@ -37,7 +42,16 @@ export default function AdminAddProfessional() {
         <label>{t('fullName')}<input value={form.name} onChange={set('name')} required minLength={2} maxLength={80} /></label>
         <label>{t('emailAddress')}<input type="email" value={form.email} onChange={set('email')} required /></label>
         <label>{t('mobileNumber')}<input inputMode="numeric" maxLength={10} value={form.phone} onChange={set('phone')} required /></label>
-        <label>{t('city')}<select value={form.city} onChange={set('city')}><option>Shivamogga</option><option>Bengaluru</option></select></label>
+        <label>
+          {t('city')}
+          {isDistrictManager ? (
+            <input value={defaultCity} disabled />
+          ) : (
+            <select value={form.city} onChange={set('city')}>
+              {Object.keys(CITIES).map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          )}
+        </label>
         <label>Temporary password<input type="password" value={form.tempPassword} onChange={set('tempPassword')} required minLength={8} /><small>Use at least 8 characters, including a letter and number.</small></label>
         <fieldset><legend>{t('serviceCategories')}</legend><div className="checks">{categories.map((c) => <label key={c.slug}><input type="checkbox" checked={form.categories.includes(c.slug)} onChange={() => toggle(c.slug)} />{tCat(c.slug, c.name)}</label>)}</div></fieldset>
         <label>{t('skillsComma')}<input value={form.skills} onChange={set('skills')} /></label>

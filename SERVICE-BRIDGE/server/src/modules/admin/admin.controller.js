@@ -83,6 +83,10 @@ export const addProfessional = asyncHandler(async (req, res) => {
   const parsed = addSchema.safeParse(req.body);
   if (!parsed.success) throw new ApiError(400, 'Please check the submitted information', parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })));
   const data = parsed.data;
+  if (req.user.role === 'district_manager') {
+    if (!req.user.managedDistrict) throw new ApiError(403, 'No district assigned to your manager account');
+    data.city = req.user.managedDistrict;
+  }
   const uniqueCategories = [...new Set(data.categories)];
   if (uniqueCategories.length !== data.categories.length || (await ServiceCategory.countDocuments({ slug: { $in: uniqueCategories }, isActive: true })) !== uniqueCategories.length) {
     throw new ApiError(400, 'Choose valid active service categories');

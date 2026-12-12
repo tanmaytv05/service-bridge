@@ -63,8 +63,11 @@ const isProd = env.nodeEnv === 'production';
 const cookieOptions = { httpOnly: true, sameSite: isProd ? 'none' : 'lax', secure: isProd, path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 };
 const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role, city: user.city, managedDistrict: user.managedDistrict || '', status: user.status });
 
-function setSession(res, user) {
-  const token = jwt.sign({ id: user._id }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
+async function setSession(res, user) {
+  const sid = crypto.randomUUID();
+  user.sessionTokenId = sid;
+  await user.save();
+  const token = jwt.sign({ id: user._id, sid }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
   res.cookie('token', token, cookieOptions);
   return token;
 }
@@ -89,7 +92,7 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
     ...(req.body.role === 'customer' ? { referralCode: createReferralCode() } : {}),
   });
   if (referrer) await Referral.create({ referrerUserId: referrer._id, referredUserId: user._id });
-  const token = setSession(res, user);
+  const token = await setSession(res, user);
   res.status(201).json({ success: true, data: { user: publicUser(user), token } });
 }));
 
@@ -142,7 +145,7 @@ router.post('/login/email-otp/verify', authLimiter, validate(emailOtpVerifySchem
 
   const user = await User.findOne({ email });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
-  const token = setSession(res, user);
+  const token = await setSession(res, user);
   res.json({ success: true, data: { user: publicUser(user), token } });
 }));
 
@@ -202,7 +205,7 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
 
   const user = await User.findOne({ phone });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
-  const token = setSession(res, user);
+  const token = await setSession(res, user);
   res.json({ success: true, data: { user: publicUser(user), token } });
 }));
 

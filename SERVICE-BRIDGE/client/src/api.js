@@ -21,6 +21,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    const status = err.response?.status;
+    const url = String(err.config?.url || '');
+    if (status === 401 && !url.includes('/auth/login') && !url.includes('/auth/register') && !url.includes('/auth/me')) {
+      const msg = err.response?.data?.message || 'Your session expired. Please log in again.';
+      window.dispatchEvent(new CustomEvent('sb-session-expired', { detail: { message: msg } }));
+    }
+    return Promise.reject(err);
+  }
+);
+
 export const errorText = (err) => {
   const d = err.response?.data;
   if (d?.details?.length) return d.details.map((x) => `${x.field}: ${x.message}`).join(' | ');

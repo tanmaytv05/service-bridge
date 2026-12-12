@@ -18,6 +18,7 @@ export function initSockets(httpServer) {
       const payload = jwt.verify(token, env.jwtSecret);
       const user = await User.findById(payload.id);
       if (!user || user.status !== 'active') throw new Error('inactive');
+      if (user.sessionTokenId && payload.sid !== user.sessionTokenId) throw new Error('session_replaced');
       socket.data.user = user;
       next();
     } catch { next(new Error('Unauthorized')); }

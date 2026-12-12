@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
@@ -9,6 +9,7 @@ const STATUSES = ['under_review', 'pending', 'approved', 'rejected', 'suspended'
 const ACTIVE_BOOKINGS_NOTE = 'Removal is blocked while the professional has active bookings.';
 
 export default function AdminHome() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { t } = useLang();
   const isSuperAdmin = user?.role === 'admin';
@@ -77,9 +78,11 @@ export default function AdminHome() {
         { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
         { to: '/admin/district-managers', title: t('districtManagersTitle'), desc: t('districtManagersCardDesc') },
         { to: '/admin/map', title: 'District Service Map', desc: 'View professionals plotted on the city map' },
+        { to: '/messages', title: 'Communication Box', desc: 'Message District Managers' },
       ]
     : [
         { to: '/admin/map', title: 'District Service Map', desc: 'View professionals in your assigned city on the map' },
+        { to: '/messages', title: 'Communication Box', desc: 'Message professionals in your city or Super Admin' },
         { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
       ];
@@ -92,7 +95,7 @@ export default function AdminHome() {
           <h1 style={{ margin: '4px 0 6px' }}>{t('proManagement')}</h1>
           <p style={{ margin: 0, color: 'var(--mut)' }}>{isSuperAdmin ? t('adminConsoleSub') : t('districtManagerSub')}</p>
         </div>
-        {isSuperAdmin && <Link to="/admin/professionals/new" className="btn">{t('addProfessional')}</Link>}
+        <Link to="/admin/professionals/new" className="btn">{t('addProfessional')}</Link>
       </section>
 
       <div className="grid" style={{ marginBottom: 24 }}>
@@ -130,7 +133,7 @@ export default function AdminHome() {
               <p style={{ margin: 0, color: 'var(--mut)' }}>{t('noProsWithStatus')}</p>
             </div>
           )}
-          {items.map((i) => <button key={i._id} className={`item ${sel?.profile._id === i._id ? 'on' : ''}`} onClick={() => open(i._id)}><strong>{i.userId?.name || 'Unnamed account'}</strong>{i.addedByAdmin && <small> · Added by admin</small>}<br /><small>{i.categories.join(', ')} · {i.city}</small></button>)}
+          {items.map((i) => <button key={i._id} type="button" className="item" onClick={() => navigate(`/admin/professionals/${i._id}`)}><strong>{i.userId?.name || 'Unnamed account'}</strong>{i.addedByAdmin && <small> · Added by admin</small>}<br /><small>{i.categories.join(', ')} · {i.city}</small></button>)}
         </div>
         <div className="card">
           {!sel ? (
