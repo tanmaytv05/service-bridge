@@ -31,6 +31,7 @@ import NotificationBell from './pages/NotificationBell.jsx';
 import Referrals from './pages/Referrals.jsx';
 import Terms from './pages/Terms.jsx';
 import Profile from './pages/Profile.jsx';
+import Support from './pages/Support.jsx';
 import InstallAppButton from './components/InstallAppButton.jsx';
 
 function OtpToast() {
@@ -199,6 +200,7 @@ function Nav() {
                 {user.role === 'professional' && <Link to="/professional/earnings" style={linkStyle(pathname === '/professional/earnings')} onClick={close}>{t('earnings')}</Link>}
                 {user.role === 'professional' && <Link to="/professional/reviews" style={linkStyle(pathname === '/professional/reviews')} onClick={close}>{t('reviews')}</Link>}
                 {(user.role === 'customer' || user.role === 'professional') && <Link to="/bookings" style={linkStyle(pathname === '/bookings')} onClick={close}>{t('bookings')}</Link>}
+                {(user.role === 'customer' || user.role === 'professional') && <Link to="/support" style={linkStyle(pathname === '/support')} onClick={close}>{t('customerCare')}</Link>}
                 <Link to="/notifications" style={linkStyle(pathname === '/notifications')} onClick={close}>{t('notifications')}</Link>
                 <Link to="/profile" style={linkStyle(pathname === '/profile')} onClick={close}>{t('profile')}</Link>
                 <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--bd)', display: 'grid', gap: 8 }}>
@@ -263,6 +265,7 @@ export default function App() {
         <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminComplaints /></ProtectedRoute>} />
         <Route path="/admin/analytics" element={<ProtectedRoute roles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
+        <Route path="/support" element={<ProtectedRoute roles={['customer', 'professional']}><Support /></ProtectedRoute>} />
         <Route path="*" element={<p className="center">Page not found.</p>} />
       </Routes>
     </>

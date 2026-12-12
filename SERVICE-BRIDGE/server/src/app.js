@@ -21,6 +21,7 @@ import notificationRoutes from './modules/notifications/notifications.routes.js'
 import videoRoutes from './modules/videoVerification/videoVerification.routes.js';
 import reviewRoutes from './modules/reviews/reviews.routes.js';
 import complaintRoutes from './modules/complaints/complaints.routes.js';
+import supportRoutes from './modules/support/support.routes.js';
 import analyticsRoutes from './modules/admin/analytics.routes.js';
 import { webhook } from './modules/payments/payments.webhook.js';
 import referralRoutes from './modules/referrals/referrals.routes.js';
@@ -71,6 +72,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/video-verification', videoRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/complaints', complaintRoutes);
+app.use('/api/support', supportRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

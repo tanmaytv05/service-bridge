@@ -466,6 +466,8 @@ const DICT = {
     managerRemovedOk: 'District manager removed.',
     districtManagerConsole: 'District Manager Console',
     districtManagerSub: 'Review applications, conduct interviews, and resolve local complaints in your assigned district.',
+    customerCare: 'Customer Care',
+    customerCareSub: 'Get help with bookings, payments, payouts, KYC verification, or safety concerns.',
   },
   kn: {
     // Nav & Sidebar
@@ -930,6 +932,8 @@ const DICT = {
     managerRemovedOk: 'ಜಿಲ್ಲಾ ವ್ಯವಸ್ಥಾಪಕರನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
     districtManagerConsole: 'ಜಿಲ್ಲಾ ವ್ಯವಸ್ಥಾಪಕ ಕನ್ಸೋಲ್',
     districtManagerSub: 'ನಿಮ್ಮ ಜಿಲ್ಲೆಯಲ್ಲಿ ಅರ್ಜಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಸಂದರ್ಶನ ನಡೆಸಿ ಮತ್ತು ದೂರುಗಳನ್ನು ಪರಿಹರಿಸಿ.',
+    customerCare: 'ಗ್ರಾಹಕ ಸೇವೆ / ಸಹಾಯ',
+    customerCareSub: 'ಬುಕಿಂಗ್, ಪಾವತಿ, ಪೇಔಟ್, KYC ಪರಿಶೀಲನೆ ಅಥವಾ ಸುರಕ್ಷತೆಗೆ ಸಂಬಂಧಿಸಿದ ಸಹಾಯ ಪಡೆಯಿರಿ.',
   },
   hi: {
     // Nav & Sidebar
@@ -1394,6 +1398,8 @@ const DICT = {
     managerRemovedOk: 'जिला प्रबंधक हटाए गए।',
     districtManagerConsole: 'जिला प्रबंधक कंसोल',
     districtManagerSub: 'अपने जिले में आवेदनों की समीक्षा करें, साक्षात्कार लें और स्थानीय शिकायतों का समाधान करें।',
+    customerCare: 'कस्टमर केयर / सहायता',
+    customerCareSub: 'बुकिंग, भुगतान, पेआउट, KYC सत्यापन या सुरक्षा से जुड़ी किसी भी समस्या के लिए मदद पाएं।',
   },
 };
 
