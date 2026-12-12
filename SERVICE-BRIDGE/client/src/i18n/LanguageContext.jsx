@@ -21,7 +21,7 @@ const DICT = {
     terms: 'Terms',
     // Landing
     cities: 'Shivamogga, Davangere, Hubli & Bengaluru',
-    heroTitleCustomer: 'Trusted local help for your home, one booking away.',
+    heroTitleCustomer: 'Trusted local help for your home, minutes away.',
     heroSubCustomer: 'Find verified independent professionals, compare quotations, and confirm every visit with a secure OTP.',
     heroTitlePro: 'Grow your service business, one booking at a time.',
     heroSubPro: 'Browse nearby customer requests, send competitive quotations, and confirm every job with a secure OTP.',
@@ -485,7 +485,7 @@ const DICT = {
     terms: 'ನಿಯಮಗಳು',
     // Landing
     cities: 'ಶಿವಮೊಗ್ಗ, ದಾವಣಗೆರೆ, ಹುಬ್ಬಳ್ಳಿ ಮತ್ತು ಬೆಂಗಳೂರು',
-    heroTitleCustomer: 'ನಿಮ್ಮ ಮನೆಯ ಕೆಲಸಗಳಿಗೆ ನಂಬಿಕಸ್ತ ಸ್ಥಳೀಯ ಸಹಾಯ, ಒಂದೇ ಬುಕಿಂಗ್‌ನಲ್ಲಿ.',
+    heroTitleCustomer: 'ನಿಮ್ಮ ಮನೆಯ ಕೆಲಸಗಳಿಗೆ ನಂಬಿಕಸ್ತ ಸ್ಥಳೀಯ ಸಹಾಯ, ಕೆಲವೇ ನಿಮಿಷಗಳಲ್ಲಿ.',
     heroSubCustomer: 'ಪರಿಶೀಲಿಸಿದ ತಜ್ಞರನ್ನು ಹುಡುಕಿ, ದರಗಳನ್ನು ಹೋಲಿಸಿ, ಮತ್ತು ಸುರಕ್ಷಿತ OTP ಮೂಲಕ ಪ್ರತಿ ಸೇವೆಯನ್ನು ದೃಢೀಕರಿಸಿ.',
     heroTitlePro: 'ನಿಮ್ಮ ಸೇವಾ ವ್ಯವಹಾರವನ್ನು ಬೆಳೆಸಿ, ಪ್ರತಿ ಬುಕಿಂಗ್‌ನೊಂದಿಗೆ.',
     heroSubPro: 'ಹತ್ತಿರದ ಗ್ರಾಹಕರ ವಿನಂತಿಗಳನ್ನು ನೋಡಿ, ದರ ಪಟ್ಟಿ ಕಳುಹಿಸಿ, ಮತ್ತು ಸುರಕ್ಷಿತ OTP ಮೂಲಕ ಕೆಲಸವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
@@ -949,7 +949,7 @@ const DICT = {
     terms: 'नियम व शर्तें',
     // Landing
     cities: 'शिवमोग्गा, दावणगेरे, हुबली और बेंगलुरु',
-    heroTitleCustomer: 'आपके घर के कामों के लिए भरोसेमंद स्थानीय मदद, बस एक बुकिंग दूर।',
+    heroTitleCustomer: 'आपके घर के कामों के लिए भरोसेमंद स्थानीय मदद, बस कुछ ही मिनट दूर।',
     heroSubCustomer: 'सत्यापित पेशेवरों को खोजें, कोटेशन की तुलना करें, और सुरक्षित OTP के साथ हर सेवा की पुष्टि करें।',
     heroTitlePro: 'हर बुकिंग के साथ अपना सेवा व्यवसाय बढ़ाएं।',
     heroSubPro: 'आस-पास के ग्राहकों के अनुरोध देखें, कोटेशन भेजें, और सुरक्षित OTP से काम पूरा करें।',
