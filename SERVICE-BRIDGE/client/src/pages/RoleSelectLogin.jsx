@@ -17,8 +17,8 @@ const PUBLIC_ROLES = [
     loginLabel: 'Customer Login',
     signupTo: '/register?role=customer',
     signupLabel: 'Customer Sign Up',
-    accent: '#16745b',
-    soft: '#e8f4ee',
+    accent: '#165B43',
+    soft: '#E6F4EE',
     icon: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   },
   {
@@ -80,7 +80,7 @@ export default function RoleSelectLogin() {
               <Link to={r.loginTo} className="btn">
                 {r.loginLabel} →
               </Link>
-              <Link to={r.signupTo} className="btn ghost" style={{ width: '100%', color: r.accent, borderColor: 'var(--bd)' }}>
+              <Link to={r.signupTo} className="btn secondary" style={{ width: '100%' }}>
                 {r.signupLabel}
               </Link>
             </div>

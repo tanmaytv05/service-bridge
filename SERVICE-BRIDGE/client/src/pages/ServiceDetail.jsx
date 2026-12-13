@@ -121,7 +121,7 @@ export default function ServiceDetail() {
                     )}
                     {item.etaLabel && (
                       <span style={{
-                        position: 'absolute', bottom: 6, background: '#fff', color: '#16745b',
+                        position: 'absolute', bottom: 6, background: '#fff', color: '#165B43',
                         fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
                         border: '1px solid #dce8e3', boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
                       }}>

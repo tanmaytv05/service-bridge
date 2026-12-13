@@ -72,7 +72,7 @@ function OtpToast() {
         zIndex: 200,
         padding: '12px 14px',
         borderLeft: `4px solid ${toast.isError ? '#f97066' : 'var(--g)'}`,
-        background: toast.isError ? '#912018' : '#105b49',
+        background: toast.isError ? '#912018' : '#165B43',
         color: '#fff',
         boxShadow: '0 14px 36px rgba(16, 42, 35, 0.28)',
         display: 'flex',
@@ -177,7 +177,7 @@ function Nav() {
           ) : (
             <>
               <Link to="/login">{t('login')}</Link>
-              <Link to="/register" className="btn">{t('signup')}</Link>
+              <Link to="/register" className="btn secondary">{t('signup')}</Link>
             </>
           )}
         </div>

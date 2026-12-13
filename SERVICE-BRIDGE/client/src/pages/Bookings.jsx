@@ -271,7 +271,7 @@ function BookingCard({ b, role, reload }) {
                 {t('alertEmergencyContact')}
               </a>
             </div>
-            {sosSent && <small style={{ color: '#16745b', fontWeight: 700 }}>{t('sosSentConfirm')}</small>}
+            {sosSent && <small style={{ color: 'var(--g)', fontWeight: 700 }}>{t('sosSentConfirm')}</small>}
           </form>
         )}
       </>}

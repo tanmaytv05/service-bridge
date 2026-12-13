@@ -51,8 +51,8 @@ export default function MapView({ center, centerLabel = 'Search centre', items =
       }
       L.circleMarker([lat, lng], {
         radius: 8,
-        color: '#0f513f',
-        fillColor: '#16745b',
+        color: '#114835',
+        fillColor: '#165B43',
         fillOpacity: 0.9,
         weight: 2,
       })
