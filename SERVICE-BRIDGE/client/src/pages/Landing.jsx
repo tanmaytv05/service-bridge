@@ -144,7 +144,7 @@ export default function Landing() {
             )}
             <div className="hero-trust">
               <span>✓ {t('verified')}</span>
-              <span>✓ 25 km</span>
+              <span>✓ 15 km</span>
               <span>✓ English · ಕನ್ನಡ · हिन्दी</span>
             </div>
           </div>

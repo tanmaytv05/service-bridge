@@ -25,7 +25,7 @@ router.post('/', validate(createSchema), asyncHandler(async (req, res) => {
   if (!pro.location) throw new ApiError(400, 'Set your service location first');
   const eligible = await ServiceRequest.exists({
     _id: req.body.requestId, status: 'open', category: { $in: pro.categories },
-    location: { $nearSphere: { $geometry: { type: 'Point', coordinates: pro.location.coordinates }, $maxDistance: 25000 } },
+    location: { $nearSphere: { $geometry: { type: 'Point', coordinates: pro.location.coordinates }, $maxDistance: 15000 } },
   });
   if (!eligible) throw new ApiError(404, 'This request is not available to you');
   if (await Quotation.exists({ requestId: req.body.requestId, professionalId: pro._id })) throw new ApiError(409, 'You already sent a quotation for this request');

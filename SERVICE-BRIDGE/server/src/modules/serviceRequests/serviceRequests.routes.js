@@ -48,7 +48,7 @@ router.get('/eligible', authorize('professional'), asyncHandler(async (req, res)
   const origin = pro.location.coordinates;
   const reqs = await ServiceRequest.find({
     status: 'open', category: { $in: pro.categories },
-    location: { $nearSphere: { $geometry: { type: 'Point', coordinates: origin }, $maxDistance: 25000 } },
+    location: { $nearSphere: { $geometry: { type: 'Point', coordinates: origin }, $maxDistance: 15000 } },
   }).limit(30);
   const mine = await Quotation.find({ professionalId: pro._id, requestId: { $in: reqs.map((r) => r._id) } });
   const byReq = Object.fromEntries(mine.map((q) => [String(q.requestId), q]));
