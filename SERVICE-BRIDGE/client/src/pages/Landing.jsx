@@ -119,7 +119,7 @@ export default function Landing() {
       ];
 
   const hour = new Date().getHours();
-  const greetingKey = hour >= 5 && hour < 12 ? 'goodMorning' : hour >= 12 && hour < 17 ? 'goodAfternoon' : 'goodEvening';
+  const greetingKey = hour >= 1 && hour < 12 ? 'goodMorning' : hour >= 12 && hour < 17 ? 'goodAfternoon' : 'goodEvening';
 
   return (
     <main>
