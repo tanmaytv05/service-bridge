@@ -12,7 +12,9 @@ export default function Register() {
   const { t } = useLang();
   const nav = useNavigate();
   const [form, setForm] = useState({
-    name: '', email: '', phone: '', password: '', role: 'customer', city: 'Shivamogga', acceptedTerms: false,
+    name: '', email: '', phone: '', password: '',
+    role: new URLSearchParams(window.location.search).get('role') === 'professional' ? 'professional' : 'customer',
+    city: 'Shivamogga', acceptedTerms: false,
     referralCode: new URLSearchParams(window.location.search).get('ref')?.toUpperCase() || '',
   });
   const [error, setError] = useState('');
@@ -50,7 +52,7 @@ export default function Register() {
       const payload = { ...form };
       if (payload.role !== 'customer') delete payload.referralCode;
       const u = await register(payload);
-      nav(`/${u.role}`);
+      nav(`/${u.role}/dashboard`);
     }
     catch (err) { setError(errorText(err)); }
     finally { setBusy(false); }

@@ -7,10 +7,16 @@ export default function ProtectedRoute({ roles, children }) {
   if (loading) return <p className="center">Loading…</p>;
   if (!user) {
     if (pathname.startsWith('/manager') || (roles?.length === 1 && roles[0] === 'district_manager')) {
-      return <Navigate to="/manager/login" replace />;
+      return <Navigate to="/login/manager" replace />;
     }
     if (pathname.startsWith('/admin') && (!roles || (roles.length === 1 && roles[0] === 'admin'))) {
-      return <Navigate to="/admin/login" replace />;
+      return <Navigate to="/login/admin" replace />;
+    }
+    if (pathname.startsWith('/professional') || (roles?.length === 1 && roles[0] === 'professional')) {
+      return <Navigate to="/login/professional" replace />;
+    }
+    if (pathname.startsWith('/customer') || (roles?.length === 1 && roles[0] === 'customer')) {
+      return <Navigate to="/login/customer" replace />;
     }
     return <Navigate to="/login" replace />;
   }

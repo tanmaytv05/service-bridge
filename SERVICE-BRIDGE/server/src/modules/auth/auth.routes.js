@@ -26,7 +26,7 @@ const registerSchema = z.object({
   referralCode: z.string().trim().max(16).optional().or(z.literal('')),
   acceptedTerms: z.boolean().refine((accepted) => accepted, 'You must agree to the Terms & Conditions'),
 });
-const portalSchema = z.enum(['user', 'manager', 'admin']).optional();
+const portalSchema = z.enum(['customer', 'professional', 'manager', 'admin', 'user']).optional();
 const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(256), portal: portalSchema });
 const phoneOtpRequestSchema = z.object({
   phone: z.string().trim().regex(INDIAN_MOBILE_RE, 'Enter a valid 10-digit mobile number starting with 6-9'),
@@ -44,20 +44,23 @@ const emailOtpVerifySchema = z.object({
 });
 
 const PORTAL_ROLES = {
-  user: ['customer', 'professional'],
+  customer: ['customer'],
+  professional: ['professional'],
   manager: ['district_manager'],
   admin: ['admin'],
+  user: ['customer', 'professional'],
 };
 function assertPortalRole(portal, role) {
   if (!portal || !PORTAL_ROLES[portal]) return;
   if (!PORTAL_ROLES[portal].includes(role)) {
-    const msg =
-      portal === 'admin'
-        ? 'Only Super Admin accounts can log in on the /admin portal.'
-        : portal === 'manager'
-          ? 'Only District Manager accounts can log in on the /manager portal.'
-          : 'Admin and District Manager accounts must log in via /admin/login or /manager/login.';
-    throw new ApiError(403, msg);
+    const labels = {
+      customer: 'Customer',
+      professional: 'Professional',
+      manager: 'District Manager',
+      admin: 'Admin',
+      user: 'Customer or Professional',
+    };
+    throw new ApiError(403, `This login page is for ${labels[portal]} accounts only. Please select your role on /login.`);
   }
 }
 const forgotPasswordSchema = z.object({

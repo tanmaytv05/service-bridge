@@ -6,7 +6,61 @@ import { api, errorText } from '../api.js';
 import { showOtpPopup } from '../utils/otpPopup.js';
 import Brand from '../Brand.jsx';
 
-export default function Login({ portal = 'user' }) {
+const PORTAL_META = {
+  customer: {
+    eyebrow: 'Customer Portal',
+    chip: 'Homeowners & Residents',
+    title: 'Customer Login',
+    introTitle: 'Local help, minutes away.',
+    introSub: 'Find verified professionals, compare quotations, and confirm every visit with a secure OTP.',
+    points: ['✓ Compare nearby quotes', '✓ Start/End OTP & SOS safety'],
+    sub: 'Sign in with your registered email or mobile number.',
+    introClass: '',
+    showRegister: true,
+    registerLink: '/register?role=customer',
+    registerText: 'New customer? Create an account',
+  },
+  professional: {
+    eyebrow: 'Professional Portal',
+    chip: 'Technicians & Partners',
+    title: 'Professional Login',
+    introTitle: 'Grow your local service business.',
+    introSub: 'Browse nearby requests in your city, send quotes, and track your earnings securely.',
+    points: ['✓ Direct city requests', '✓ Unverified pros stay restricted until approved'],
+    sub: 'Sign in with your registered mobile number or email.',
+    introClass: 'auth-intro-professional',
+    showRegister: true,
+    registerLink: '/register?role=professional',
+    registerText: 'New technician? Apply as a Professional',
+  },
+  manager: {
+    eyebrow: 'District Manager Portal',
+    chip: 'District Operations',
+    title: 'Manager Login',
+    introTitle: 'Manage your assigned district.',
+    introSub: 'Verify local professionals, conduct interviews, monitor the service map, and resolve SOS/support.',
+    points: ['✓ City-scoped RBAC access', '✓ Appointed by Super Admin'],
+    sub: 'Restricted to authorized District Manager accounts.',
+    introClass: 'auth-intro-manager',
+    showRegister: false,
+  },
+  admin: {
+    eyebrow: 'Super Admin Portal',
+    chip: 'Platform Administration',
+    title: 'Admin Login',
+    introTitle: 'ServiceBridge Control Center.',
+    introSub: 'Manage service categories, commissions, payouts, analytics, and District Managers.',
+    points: ['✓ Full platform governance', '✓ Protected 2-step email verification'],
+    sub: 'Restricted to authorized Super Admin accounts only.',
+    introClass: 'auth-intro-admin',
+    showRegister: false,
+  },
+};
+
+const dashboardPath = (role) => (role === 'district_manager' ? '/manager/dashboard' : `/${role}/dashboard`);
+
+export default function Login({ portal = 'customer' }) {
+  const meta = PORTAL_META[portal] || PORTAL_META.customer;
   const { login, verifyEmailOtp, requestLoginOtp, verifyLoginOtp } = useAuth();
   const { t } = useLang();
   const nav = useNavigate();
@@ -88,7 +142,7 @@ export default function Login({ portal = 'user' }) {
           else { setInfo('OTP sent. Check your notification.'); showOtpPopup(data.devOtp); }
         } else {
           const u = await verifyLoginOtp({ phone: trimmed, otp, portal });
-          nav(u.role === 'district_manager' ? '/manager' : `/${u.role}`);
+          nav(dashboardPath(u.role));
         }
       } catch (err) {
         setError(errorText(err));
@@ -112,7 +166,7 @@ export default function Login({ portal = 'user' }) {
         if (data.devOtp) showOtpPopup(data.devOtp);
       } else {
         const u = await verifyEmailOtp({ email: trimmed, otp, portal });
-        nav(u.role === 'district_manager' ? '/manager' : `/${u.role}`);
+        nav(dashboardPath(u.role));
       }
     } catch (err) {
       setError(errorText(err));
@@ -123,38 +177,21 @@ export default function Login({ portal = 'user' }) {
 
   return (
     <main className="auth-shell">
-      <section className="auth-intro">
+      <section className={`auth-intro ${meta.introClass}`}>
         <Brand light />
-        <span className="auth-chip">Local help, connected</span>
-        <h1>{t('welcomeBack')}</h1>
-        <p>{t('heroSubCustomer')}</p>
-        <div className="auth-points"><span>✓ {t('cStep2T')}</span><span>✓ {t('cStep3T')}</span></div>
+        <span className="auth-chip">{meta.chip}</span>
+        <h1>{meta.introTitle}</h1>
+        <p>{meta.introSub}</p>
+        <div className="auth-points">{meta.points.map((pt) => <span key={pt}>{pt}</span>)}</div>
         <span className="auth-decoration auth-decoration-one" aria-hidden="true" />
         <span className="auth-decoration auth-decoration-two" aria-hidden="true" />
       </section>
       <form className="card auth-form" onSubmit={handleSubmit}>
+        <Link to="/login" className="auth-back-link">← Back to role selection</Link>
         <div className="auth-heading">
-          <span className="eyebrow">
-            {portal === 'admin' ? 'Super Admin Portal' : portal === 'manager' ? 'District Manager Portal' : 'ServiceBridge'}
-          </span>
-          <h2>
-            {resetMode
-              ? t('resetPassword')
-              : portal === 'admin'
-                ? 'Admin Login'
-                : portal === 'manager'
-                  ? 'District Manager Login'
-                  : t('login')}
-          </h2>
-          <p>
-            {resetMode
-              ? t('forgotPasswordSub')
-              : portal === 'admin'
-                ? 'Restricted to Super Admin accounts only.'
-                : portal === 'manager'
-                  ? 'Restricted to District Manager accounts only.'
-                  : t('loginSub')}
-          </p>
+          <span className="eyebrow">{meta.eyebrow}</span>
+          <h2>{resetMode ? t('resetPassword') : meta.title}</h2>
+          <p>{resetMode ? t('forgotPasswordSub') : meta.sub}</p>
         </div>
         <label>{resetMode ? t('emailAddress') : t('emailOrMobile')}
           <input
@@ -257,16 +294,13 @@ export default function Login({ portal = 'user' }) {
             {t('backToLogin')}
           </button>
         )}
-        {portal === 'user' ? (
-          <>
-            <p className="auth-switch">{t('newToSb')} <Link to="/register">{t('createAccount')}</Link></p>
-            <p className="auth-switch" style={{ marginTop: 4, fontSize: 12 }}>
-              Staff portals: <Link to="/manager/login">District Manager</Link> · <Link to="/admin/login">Super Admin</Link>
-            </p>
-          </>
-        ) : (
+        {meta.showRegister ? (
           <p className="auth-switch">
-            Customer or Professional? <Link to="/login">Log in here</Link>
+            <Link to={meta.registerLink}>{meta.registerText}</Link>
+          </p>
+        ) : (
+          <p className="auth-switch" style={{ fontSize: 12 }}>
+            Authorized staff only. No public registration.
           </p>
         )}
       </form>
