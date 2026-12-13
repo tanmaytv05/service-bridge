@@ -20,6 +20,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
+  const [detectedCity, setDetectedCity] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -29,7 +30,10 @@ export default function Register() {
         .then((p) => {
           if (p.state === 'granted') {
             getBrowserDistrict().then((d) => {
-              if (d) setForm((prev) => ({ ...prev, city: d }));
+              if (d) {
+                setDetectedCity(d);
+                setForm((prev) => ({ ...prev, city: d }));
+              }
             });
           }
         })
@@ -40,13 +44,20 @@ export default function Register() {
   async function detectDistrict() {
     setLocBusy(true);
     const d = await getBrowserDistrict();
-    if (d) setForm((prev) => ({ ...prev, city: d }));
-    else setError('Could not detect district automatically. Enter or pick your city.');
+    if (d) {
+      setDetectedCity(d);
+      setForm((prev) => ({ ...prev, city: d }));
+      setError('');
+    } else setError('Could not detect district automatically. Enter or pick your city.');
     setLocBusy(false);
   }
 
   async function submit(e) {
     e.preventDefault();
+    if (form.role === 'professional' && detectedCity && form.city.trim().toLowerCase() !== detectedCity.toLowerCase()) {
+      setError(`Your live location is ${detectedCity}, which does not match "${form.city}". Please select your correct city (${detectedCity}).`);
+      return;
+    }
     setError(''); setBusy(true);
     try {
       const payload = { ...form };

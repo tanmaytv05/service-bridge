@@ -3,6 +3,7 @@ import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { compressImage } from '../utils/compressImage.js';
 import { showAlertPopup } from '../utils/otpPopup.js';
+import { CITIES } from '../cities.js';
 import ProfessionalLocation from './ProfessionalLocation.jsx';
 import VideoVerificationCard from './VideoVerificationCard.jsx';
 import '../phase2.css';
@@ -219,7 +220,7 @@ export default function ProfessionalSetup() {
           <label>{t('skillsComma')}<input value={form.skills} onChange={set('skills')} /></label>
           <label>{t('yearsOfExp')}<input type="number" min="0" max="60" value={form.experienceYears} onChange={set('experienceYears')} /></label>
           <label>{t('serviceAreasComma')}<input value={form.serviceAreas} onChange={set('serviceAreas')} /></label>
-          <label>{t('city')}<select value={form.city} onChange={set('city')}><option>Shivamogga</option><option>Bengaluru</option></select></label>
+          <label>{t('city')}<select value={form.city} onChange={set('city')}>{Object.keys(CITIES).map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
           <button className="btn">{t('saveProfile')}</button>
         </fieldset>
       </form>
@@ -239,14 +240,6 @@ export default function ProfessionalSetup() {
 
         <h2>{t('stepLivePhoto')}</h2>
         <CameraPhoto profile={p} canCapture={photoEditable} onSaved={load} setMessage={setMsg} />
-        {p.status === 'under_review' && <VideoVerificationCard />}
-        {editable && (
-          <>
-            <h2>{t('stepSubmitReview')}</h2>
-            <p>{t('submitReviewNote')}</p>
-            <button className="btn" disabled={!p.aadhaarLast4 || !p.aadhaarChecksumValid || !p.livePhotoCapturedAt} onClick={() => run(() => api.post('/professionals/submit'), t('submittedForReview'))}>{t('submitForVerification')}</button>
-          </>
-        )}
 
         <h2>{t('stepOtherDocs')}</h2>
         <div className="card">
@@ -380,8 +373,16 @@ export default function ProfessionalSetup() {
             </form>
           )}
         </div>
+        <ProfessionalLocation profile={p} onChange={load} />
+        {editable && (
+          <div className="card" style={{ marginTop: 14 }}>
+            <h2 style={{ marginTop: 0 }}>{t('stepSubmitReview')}</h2>
+            <p>{t('submitReviewNote')}</p>
+            <button className="btn" disabled={!p.aadhaarLast4 || !p.aadhaarChecksumValid || !p.livePhotoCapturedAt} onClick={() => run(() => api.post('/professionals/submit'), t('submittedForReview'))}>{t('submitForVerification')}</button>
+          </div>
+        )}
+        {p.status === 'under_review' && <VideoVerificationCard />}
       </>}
-      {p && <ProfessionalLocation profile={p} onChange={load} />}
     </div>
   );
 }
