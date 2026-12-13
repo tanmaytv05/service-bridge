@@ -7,12 +7,20 @@ import app from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { connectDB } from '../src/config/db.js';
 import { User } from '../src/modules/users/user.model.js';
+import { Professional } from '../src/modules/professionals/professional.model.js';
+import { ServiceRequest } from '../src/modules/serviceRequests/serviceRequest.model.js';
+import { Quotation } from '../src/modules/quotations/quotation.model.js';
+import { Booking } from '../src/modules/bookings/booking.model.js';
+import { OTPVerification } from '../src/modules/otp/otp.model.js';
 import { SupportTicket } from '../src/modules/support/support.model.js';
 import { Notification } from '../src/modules/notifications/notification.model.js';
+import { splitAmount } from '../src/modules/payments/payments.service.js';
 
 let server;
 let baseUrl;
 const createdEmails = [];
+const createdRequestIds = [];
+const createdBookingIds = [];
 
 const req = async (method, path, body, token) => {
   const res = await fetch(`${baseUrl}${path}`, {
@@ -39,9 +47,18 @@ before(async () => {
 });
 
 after(async () => {
+  if (createdBookingIds.length > 0) {
+    await OTPVerification.deleteMany({ bookingId: { $in: createdBookingIds } });
+    await Booking.deleteMany({ _id: { $in: createdBookingIds } });
+  }
+  if (createdRequestIds.length > 0) {
+    await Quotation.deleteMany({ requestId: { $in: createdRequestIds } });
+    await ServiceRequest.deleteMany({ _id: { $in: createdRequestIds } });
+  }
   if (createdEmails.length > 0) {
     const users = await User.find({ email: { $in: createdEmails } }).select('_id');
     const uids = users.map((u) => u._id);
+    await Professional.deleteMany({ userId: { $in: uids } });
     await SupportTicket.deleteMany({ userId: { $in: uids } });
     await Notification.deleteMany({ userId: { $in: uids } });
     await User.deleteMany({ _id: { $in: uids } });
@@ -150,5 +167,107 @@ describe('ServiceBridge Core API & RBAC', () => {
 
     const proEligible = await req('GET', '/service-requests/eligible', null, proToken);
     assert.equal(proEligible.status, 403);
+  });
+
+  it('completes Request -> Quotation -> Booking -> Start/End OTP and computes commission split', async () => {
+    const suffix = Date.now() + 1;
+    const custEmail = `flow_cust_${suffix}@example.com`;
+    const proEmail = `flow_pro_${suffix}@example.com`;
+    createdEmails.push(custEmail, proEmail);
+
+    const regC = await req('POST', '/auth/register', {
+      name: 'Flow Customer',
+      email: custEmail,
+      phone: `9${String(suffix).slice(-9)}`,
+      password: 'Password123',
+      role: 'customer',
+      city: 'Shivamogga',
+      acceptedTerms: true,
+    });
+    assert.equal(regC.status, 201);
+    const custToken = regC.data?.data?.token;
+
+    const regP = await req('POST', '/auth/register', {
+      name: 'Flow Pro',
+      email: proEmail,
+      phone: `8${String(suffix).slice(-9)}`,
+      password: 'Password123',
+      role: 'professional',
+      city: 'Shivamogga',
+      acceptedTerms: true,
+    });
+    assert.equal(regP.status, 201);
+    const proToken = regP.data?.data?.token;
+    const proUserId = regP.data?.data?.user?.id;
+
+    // Approve the professional profile with Shivamogga coordinates so geo-matching applies
+    await Professional.create({
+      userId: proUserId,
+      city: 'Shivamogga',
+      categories: ['plumbing'],
+      location: { type: 'Point', coordinates: [75.5681, 13.9299] },
+      status: 'approved',
+      availability: 'available',
+    });
+
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const sr = await req(
+      'POST',
+      '/service-requests',
+      {
+        category: 'plumbing',
+        description: 'Bathroom tap leakage repair needed urgently',
+        address: 'Gandhi Nagar, Shivamogga',
+        lat: 13.9299,
+        lng: 75.5681,
+        preferredDate: tomorrow,
+        preferredTime: '10:30',
+      },
+      custToken
+    );
+    assert.equal(sr.status, 201);
+    const requestId = sr.data?.data?.item?._id;
+    createdRequestIds.push(requestId);
+
+    const quote = await req(
+      'POST',
+      '/quotations',
+      { requestId, price: 500, etaMinutes: 30, message: 'Can fix within 30 mins' },
+      proToken
+    );
+    assert.equal(quote.status, 201);
+    const quotationId = quote.data?.data?.item?._id;
+
+    const bookingRes = await req('POST', '/bookings', { quotationId }, custToken);
+    assert.equal(bookingRes.status, 201);
+    const bookingId = bookingRes.data?.data?.booking?._id;
+    createdBookingIds.push(bookingId);
+    assert.equal(bookingRes.data?.data?.booking?.status, 'CONFIRMED');
+
+    const startOtpRes = await req('POST', `/otp/${bookingId}/arrival/generate`, null, custToken);
+    assert.equal(startOtpRes.status, 201);
+    const startOtp = startOtpRes.data?.data?.otp;
+    assert.ok(startOtp);
+
+    const startVerify = await req('POST', `/otp/${bookingId}/arrival/verify`, { otp: startOtp }, proToken);
+    assert.equal(startVerify.status, 200);
+    assert.equal(startVerify.data?.data?.booking?.status, 'IN_PROGRESS');
+
+    const readyRes = await req('POST', `/bookings/${bookingId}/ready`, null, proToken);
+    assert.equal(readyRes.status, 200);
+    assert.equal(readyRes.data?.data?.booking?.status, 'COMPLETION_PENDING');
+
+    const endOtpRes = await req('POST', `/otp/${bookingId}/completion/generate`, null, custToken);
+    assert.equal(endOtpRes.status, 201);
+    const endOtp = endOtpRes.data?.data?.otp;
+    assert.ok(endOtp);
+
+    const endVerify = await req('POST', `/otp/${bookingId}/completion/verify`, { otp: endOtp }, proToken);
+    assert.equal(endVerify.status, 200);
+    assert.equal(endVerify.data?.data?.booking?.status, 'COMPLETED');
+
+    const split = splitAmount(50000, 15);
+    assert.equal(split.commissionPaise, 7500);
+    assert.equal(split.professionalSharePaise, 42500);
   });
 });

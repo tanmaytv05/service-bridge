@@ -72,8 +72,7 @@ export const getProfessional = asyncHandler(async (req, res) => {
   const profile = await Professional.findById(req.params.id)
     .select('+livePhotoData')
     .populate('userId', 'name email phone status')
-    .populate('reviewedBy', 'name role')
-    .populate('managerRecommendation.by', 'name');
+    .populate('reviewedBy', 'name role');
   if (!profile) throw new ApiError(404, 'Professional not found');
   assertDistrictAccess(req, profile.city);
   const documents = await VerificationDocument.find({ professionalId: profile._id });
