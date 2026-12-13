@@ -13,6 +13,8 @@ const ROLE_LABEL = {
 
 export default function Messages() {
   const { user } = useAuth();
+  const isInternal = user?.role === 'admin' || user?.role === 'district_manager';
+  const roleLabel = (r) => (!isInternal && (r === 'admin' || r === 'district_manager') ? 'ServiceBridge Support' : ROLE_LABEL[r] || r);
   const [contacts, setContacts] = useState([]);
   const [broadcasts, setBroadcasts] = useState([]);
   const [items, setItems] = useState([]);
@@ -72,7 +74,7 @@ export default function Messages() {
           ? 'Message District Managers individually or broadcast updates to all managers.'
           : user?.role === 'district_manager'
             ? `Message professionals in ${user.managedDistrict || 'your district'} (individually or all at once) or contact Super Admin.`
-            : `Message your ${user?.city || ''} District Manager directly.`}
+            : 'Message the ServiceBridge Support & Verification Desk directly.'}
       </p>
 
       <section className="card" style={{ marginBottom: 20 }}>
@@ -90,7 +92,7 @@ export default function Messages() {
                 ))}
                 {contacts.map((c) => (
                   <option key={c._id} value={c._id}>
-                    {c.name} ({ROLE_LABEL[c.role] || c.role}{c.managedDistrict || c.city ? ` · ${c.managedDistrict || c.city}` : ''})
+                    {isInternal ? c.name : 'ServiceBridge Support'} ({roleLabel(c.role)}{isInternal && (c.managedDistrict || c.city) ? ` · ${c.managedDistrict || c.city}` : ''})
                   </option>
                 ))}
               </select>
@@ -126,8 +128,8 @@ export default function Messages() {
               <div className="card" key={m._id} style={{ borderLeft: `4px solid ${isMine ? 'var(--g)' : '#0284c7'}` }}>
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong>
-                    {isMine ? `To: ${peer?.name || 'User'}` : `From: ${peer?.name || 'User'}`}{' '}
-                    <small style={{ color: 'var(--mut)' }}>({ROLE_LABEL[peer?.role] || peer?.role})</small>
+                    {isMine ? `To: ${isInternal ? (peer?.name || 'User') : roleLabel(peer?.role)}` : `From: ${isInternal ? (peer?.name || 'User') : roleLabel(peer?.role)}`}{' '}
+                    <small style={{ color: 'var(--mut)' }}>({roleLabel(peer?.role)})</small>
                   </strong>
                   <small style={{ color: 'var(--mut)' }}>{new Date(m.createdAt).toLocaleString()}</small>
                 </div>

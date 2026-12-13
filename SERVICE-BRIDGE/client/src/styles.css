@@ -285,8 +285,20 @@ h3, .card p { margin-top: 0; }
 .role-select-head p { margin: 0; color: var(--mut); font-size: 16px; }
 .role-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+.role-card-list {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
 }
 .role-card {
   display: flex;
@@ -344,14 +356,12 @@ h3, .card p { margin-top: 0; }
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@media (max-width: 1020px) {
-  .role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .role-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {
+  .nav-public-links { display: none; }
   .nav { position: sticky; align-items: center; }
   .nav .row { justify-content: flex-end; flex-wrap: nowrap; }
   .nav .row > a:not(.btn) { padding: 7px 8px; font-size: 13px; }

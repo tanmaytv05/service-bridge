@@ -101,10 +101,15 @@ function OtpToast() {
 function Nav() {
   const { user, logout } = useAuth();
   const { lang, setLang, t } = useLang();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [open, setOpen] = useState(false);
 
   useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(hash.slice(1));
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  }, [pathname, hash]);
 
   const close = () => setOpen(false);
   const linkStyle = (active) => ({
@@ -137,6 +142,13 @@ function Nav() {
           <Brand />
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center', marginLeft: 'auto', flexShrink: 0, flexWrap: 'nowrap' }}>
+          {!user && (
+            <nav className="row nav-public-links" aria-label="Public navigation">
+              <Link to="/">{t('home')}</Link>
+              <Link to="/#services">{t('servicesHeading')}</Link>
+              <Link to="/#how-it-works">{t('howItWorks')}</Link>
+            </nav>
+          )}
           <select
             aria-label="Language"
             value={lang}
@@ -218,7 +230,9 @@ function Nav() {
               </>
             ) : (
               <>
-                <Link to="/login" style={linkStyle(pathname === '/login')} onClick={close}>{t('login')}</Link>
+                <Link to="/#services" style={linkStyle(hash === '#services')} onClick={close}>{t('servicesHeading')}</Link>
+                <Link to="/#how-it-works" style={linkStyle(hash === '#how-it-works')} onClick={close}>{t('howItWorks')}</Link>
+                <Link to="/login" style={linkStyle(pathname.startsWith('/login'))} onClick={close}>{t('login')}</Link>
                 <Link to="/register" style={linkStyle(pathname === '/register')} onClick={close}>{t('signup')}</Link>
                 <Link to="/terms" style={linkStyle(pathname === '/terms')} onClick={close}>{t('terms')}</Link>
                 <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--bd)' }}>
@@ -258,10 +272,8 @@ export default function App() {
         <Route path="/login" element={<GuestOnly><RoleSelectLogin /></GuestOnly>} />
         <Route path="/login/customer" element={<GuestOnly><LoginCustomer /></GuestOnly>} />
         <Route path="/login/professional" element={<GuestOnly><LoginProfessional /></GuestOnly>} />
-        <Route path="/login/admin" element={<GuestOnly><LoginAdmin /></GuestOnly>} />
-        <Route path="/login/manager" element={<GuestOnly><LoginManager /></GuestOnly>} />
-        <Route path="/manager/login" element={<Navigate to="/login/manager" replace />} />
-        <Route path="/admin/login" element={<Navigate to="/login/admin" replace />} />
+        <Route path="/internal/admin/login" element={<GuestOnly><LoginAdmin /></GuestOnly>} />
+        <Route path="/internal/manager/login" element={<GuestOnly><LoginManager /></GuestOnly>} />
         <Route path="/register" element={<Register />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/dashboard" element={<DashboardRedirect />} />

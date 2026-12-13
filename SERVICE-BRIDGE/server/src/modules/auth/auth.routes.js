@@ -53,14 +53,7 @@ const PORTAL_ROLES = {
 function assertPortalRole(portal, role) {
   if (!portal || !PORTAL_ROLES[portal]) return;
   if (!PORTAL_ROLES[portal].includes(role)) {
-    const labels = {
-      customer: 'Customer',
-      professional: 'Professional',
-      manager: 'District Manager',
-      admin: 'Admin',
-      user: 'Customer or Professional',
-    };
-    throw new ApiError(403, `This login page is for ${labels[portal]} accounts only. Please select your role on /login.`);
+    throw new ApiError(403, 'Access denied. This account cannot sign in on this portal.');
   }
 }
 const forgotPasswordSchema = z.object({

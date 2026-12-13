@@ -34,26 +34,28 @@ const PORTAL_META = {
     registerText: 'New technician? Apply as a Professional',
   },
   manager: {
-    eyebrow: 'District Manager Portal',
-    chip: 'District Operations',
+    eyebrow: 'Internal Operations',
+    chip: 'Operations Portal',
     title: 'Manager Login',
-    introTitle: 'Manage your assigned district.',
-    introSub: 'Verify local professionals, conduct interviews, monitor the service map, and resolve SOS/support.',
-    points: ['✓ City-scoped RBAC access', '✓ Appointed by Super Admin'],
-    sub: 'Restricted to authorized District Manager accounts.',
+    introTitle: 'District Operations Portal.',
+    introSub: 'Sign in with your authorized manager account to manage verification and support.',
+    points: ['✓ District-scoped operations', '✓ Authorized internal access'],
+    sub: 'Sign in with your authorized manager credentials.',
     introClass: 'auth-intro-manager',
     showRegister: false,
+    isInternal: true,
   },
   admin: {
-    eyebrow: 'Super Admin Portal',
-    chip: 'Platform Administration',
+    eyebrow: 'Internal Administration',
+    chip: 'Administration Portal',
     title: 'Admin Login',
-    introTitle: 'ServiceBridge Control Center.',
-    introSub: 'Manage service categories, commissions, payouts, analytics, and District Managers.',
-    points: ['✓ Full platform governance', '✓ Protected 2-step email verification'],
-    sub: 'Restricted to authorized Super Admin accounts only.',
+    introTitle: 'Platform Administration.',
+    introSub: 'Sign in with your authorized administrator account to manage platform operations.',
+    points: ['✓ Platform-wide governance', '✓ Protected 2-step verification'],
+    sub: 'Sign in with your authorized administrator credentials.',
     introClass: 'auth-intro-admin',
     showRegister: false,
+    isInternal: true,
   },
 };
 
@@ -187,7 +189,9 @@ export default function Login({ portal = 'customer' }) {
         <span className="auth-decoration auth-decoration-two" aria-hidden="true" />
       </section>
       <form className="card auth-form" onSubmit={handleSubmit}>
-        <Link to="/login" className="auth-back-link">← Back to role selection</Link>
+        <Link to={meta.isInternal ? '/' : '/login'} className="auth-back-link">
+          {meta.isInternal ? '← Back to ServiceBridge' : '← Back to role selection'}
+        </Link>
         <div className="auth-heading">
           <span className="eyebrow">{meta.eyebrow}</span>
           <h2>{resetMode ? t('resetPassword') : meta.title}</h2>

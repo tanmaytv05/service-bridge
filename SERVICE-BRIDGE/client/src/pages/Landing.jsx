@@ -225,7 +225,7 @@ export default function Landing() {
           )}
         </section>
       ) : !isOps ? (
-        <section className="wrap">
+        <section className="wrap" id="services">
           <h2>{t('servicesHeading')}</h2>
           <div className="grid">
             {services.map((s) => (
@@ -246,7 +246,7 @@ export default function Landing() {
       ) : null}
 
       {!isOps && (
-        <section className="band">
+        <section className="band" id="how-it-works">
           <div className="wrap">
             <h2>{user?.role === 'professional' ? t('yourWorkflow') : t('howItWorks')}</h2>
             <div className="grid">

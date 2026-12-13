@@ -40,7 +40,7 @@ export default function Support() {
       await api.post('/support', { category, subject, message });
       setSubject('');
       setMessage('');
-      setMsg({ t: 'Support ticket submitted. Our District Manager / Admin team will respond soon.', ok: true });
+      setMsg({ t: 'Support ticket submitted. Our ServiceBridge Support team will respond soon.', ok: true });
       load();
     } catch (err) {
       setMsg({ t: errorText(err), ok: false });
