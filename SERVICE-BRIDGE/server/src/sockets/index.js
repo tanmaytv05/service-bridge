@@ -8,7 +8,13 @@ import { Professional } from '../modules/professionals/professional.model.js';
 import { VideoVerification } from '../modules/videoVerification/videoVerification.model.js';
 
 export function initSockets(httpServer) {
-  const io = new Server(httpServer, { cors: { origin: env.clientUrl, credentials: true } });
+  const allowedOrigins = new Set([
+    env.clientUrl,
+    ...(env.nodeEnv !== 'production' ? ['http://localhost:5173', 'http://localhost:5174'] : []),
+  ]);
+  const io = new Server(httpServer, {
+    cors: { origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)), credentials: true },
+  });
   setIO(io);
 
   // Same JWT cookie as the REST API

@@ -1,45 +1,45 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import { useLang } from './i18n/LanguageContext.jsx';
 import Brand from './Brand.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import Landing from './pages/Landing.jsx';
-import ServiceDetail from './pages/ServiceDetail.jsx';
-import LoginCustomer from './pages/LoginCustomer.jsx';
-import LoginProfessional from './pages/LoginProfessional.jsx';
-import LoginAdmin from './pages/LoginAdmin.jsx';
-import LoginManager from './pages/LoginManager.jsx';
-import RoleSelectLogin from './pages/RoleSelectLogin.jsx';
-import Register from './pages/Register.jsx';
-import RoleHome from './pages/RoleHome.jsx';
-import ProfessionalHome from './pages/ProfessionalHome.jsx';
-import AdminHome from './pages/AdminHome.jsx';
-import CustomerHome from './pages/CustomerHome.jsx';
-import AdminCategories from './pages/AdminCategories.jsx';
-import AdminAddProfessional from './pages/AdminAddProfessional.jsx';
-import NewRequest from './pages/NewRequest.jsx';
-import MyRequests from './pages/MyRequests.jsx';
-import RequestDetail from './pages/RequestDetail.jsx';
-import ProfessionalRequests from './pages/ProfessionalRequests.jsx';
-import Bookings from './pages/Bookings.jsx';
-import Earnings from './pages/Earnings.jsx';
-import AdminPayments from './pages/AdminPayments.jsx';
-import AdminVideo from './pages/AdminVideo.jsx';
-import ProfessionalReviews from './pages/ProfessionalReviews.jsx';
-import AdminComplaints from './pages/AdminComplaints.jsx';
-import AdminAnalytics from './pages/AdminAnalytics.jsx';
-import AdminDistrictManagers from './pages/AdminDistrictManagers.jsx';
-import AdminMap from './pages/AdminMap.jsx';
-import Notifications from './pages/Notifications.jsx';
 import NotificationBell from './pages/NotificationBell.jsx';
-import Referrals from './pages/Referrals.jsx';
-import Terms from './pages/Terms.jsx';
-import Profile from './pages/Profile.jsx';
-import Support from './pages/Support.jsx';
-import AdminProfessionalDetail from './pages/AdminProfessionalDetail.jsx';
-import Messages from './pages/Messages.jsx';
 import InstallAppButton from './components/InstallAppButton.jsx';
+
+const ServiceDetail = lazy(() => import('./pages/ServiceDetail.jsx'));
+const LoginCustomer = lazy(() => import('./pages/LoginCustomer.jsx'));
+const LoginProfessional = lazy(() => import('./pages/LoginProfessional.jsx'));
+const LoginAdmin = lazy(() => import('./pages/LoginAdmin.jsx'));
+const LoginManager = lazy(() => import('./pages/LoginManager.jsx'));
+const RoleSelectLogin = lazy(() => import('./pages/RoleSelectLogin.jsx'));
+const Register = lazy(() => import('./pages/Register.jsx'));
+const ProfessionalHome = lazy(() => import('./pages/ProfessionalHome.jsx'));
+const AdminHome = lazy(() => import('./pages/AdminHome.jsx'));
+const CustomerHome = lazy(() => import('./pages/CustomerHome.jsx'));
+const AdminCategories = lazy(() => import('./pages/AdminCategories.jsx'));
+const AdminAddProfessional = lazy(() => import('./pages/AdminAddProfessional.jsx'));
+const NewRequest = lazy(() => import('./pages/NewRequest.jsx'));
+const MyRequests = lazy(() => import('./pages/MyRequests.jsx'));
+const RequestDetail = lazy(() => import('./pages/RequestDetail.jsx'));
+const ProfessionalRequests = lazy(() => import('./pages/ProfessionalRequests.jsx'));
+const Bookings = lazy(() => import('./pages/Bookings.jsx'));
+const Earnings = lazy(() => import('./pages/Earnings.jsx'));
+const AdminPayments = lazy(() => import('./pages/AdminPayments.jsx'));
+const AdminVideo = lazy(() => import('./pages/AdminVideo.jsx'));
+const ProfessionalReviews = lazy(() => import('./pages/ProfessionalReviews.jsx'));
+const AdminComplaints = lazy(() => import('./pages/AdminComplaints.jsx'));
+const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics.jsx'));
+const AdminDistrictManagers = lazy(() => import('./pages/AdminDistrictManagers.jsx'));
+const AdminMap = lazy(() => import('./pages/AdminMap.jsx'));
+const Notifications = lazy(() => import('./pages/Notifications.jsx'));
+const Referrals = lazy(() => import('./pages/Referrals.jsx'));
+const Terms = lazy(() => import('./pages/Terms.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Support = lazy(() => import('./pages/Support.jsx'));
+const AdminProfessionalDetail = lazy(() => import('./pages/AdminProfessionalDetail.jsx'));
+const Messages = lazy(() => import('./pages/Messages.jsx'));
 
 function OtpToast() {
   const [toast, setToast] = useState(null);
@@ -266,6 +266,7 @@ export default function App() {
     <>
       <OtpToast />
       <Nav />
+      <Suspense fallback={<p className="center">Loading…</p>}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/services/:slug" element={<ProtectedRoute><ServiceDetail /></ProtectedRoute>} />
@@ -309,6 +310,7 @@ export default function App() {
         <Route path="/messages" element={<ProtectedRoute roles={['admin', 'district_manager', 'professional']}><Messages /></ProtectedRoute>} />
         <Route path="*" element={<p className="center">Page not found.</p>} />
       </Routes>
+      </Suspense>
     </>
   );
 }

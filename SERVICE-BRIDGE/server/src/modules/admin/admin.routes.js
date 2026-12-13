@@ -12,7 +12,6 @@ import {
   permanentDeleteProfessional,
   reviewAadhaar,
   requestDocumentChange,
-  recommendToAdmin,
   listDistrictManagers,
   createDistrictManager,
   removeDistrictManager,
@@ -31,7 +30,6 @@ router.get('/professionals/map', authorize('admin', 'district_manager'), getProf
 router.get('/professionals/:id', authorize('admin', 'district_manager'), getProfessional);
 router.patch('/professionals/:id/aadhaar', authorize('admin', 'district_manager'), reviewAadhaar);
 router.patch('/professionals/:id/request-document-change', authorize('admin', 'district_manager'), requestDocumentChange);
-router.patch('/professionals/:id/recommend', authorize('admin', 'district_manager'), recommendToAdmin);
 router.patch('/professionals/:id/decision', authorize('admin', 'district_manager'), validate(decisionSchema), decide);
 router.post('/professionals', authorize('admin', 'district_manager'), addProfessional);
 

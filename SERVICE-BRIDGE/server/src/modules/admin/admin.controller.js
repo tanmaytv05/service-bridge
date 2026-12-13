@@ -148,42 +148,6 @@ export const requestDocumentChange = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { docChangeRequested: true, docChangeNote: p.docChangeNote } });
 });
 
-export const recommendToAdmin = asyncHandler(async (req, res) => {
-  const schema = z.object({ recommendation: z.enum(['approve', 'reject', 'escalate']), note: z.string().trim().min(3).max(300) });
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) throw new ApiError(400, 'Choose a recommendation and enter a note (min 3 characters)');
-  const p = await Professional.findById(req.params.id).populate('userId', 'name');
-  if (!p) throw new ApiError(404, 'Professional not found');
-  assertDistrictAccess(req, p.city);
-  p.managerRecommendation = {
-    recommendation: parsed.data.recommendation,
-    note: parsed.data.note,
-    by: req.user._id,
-    at: new Date(),
-  };
-  await p.save();
-  await AuditLog.create({
-    adminId: req.user._id,
-    action: `manager_recommend_${parsed.data.recommendation}`,
-    targetType: 'Professional',
-    targetId: p._id,
-    reason: parsed.data.note,
-  });
-  const superAdmins = await User.find({ role: 'admin', status: 'active' }).select('_id');
-  const label = parsed.data.recommendation === 'approve' ? 'Approve' : parsed.data.recommendation === 'reject' ? 'Reject' : 'Escalate';
-  await Promise.all(
-    superAdmins.map((a) =>
-      notify(a._id, {
-        type: 'verification',
-        title: `District Manager Recommendation (${p.city || 'District'})`,
-        body: `${req.user.name} recommends "${label}" for ${p.userId?.name || 'professional'}: ${parsed.data.note}`,
-        link: '/admin',
-      })
-    )
-  );
-  res.json({ success: true, data: { managerRecommendation: p.managerRecommendation } });
-});
-
 export const removeProfessional = asyncHandler(async (req, res) => {
   const schema = z.object({ reason: z.string().trim().min(3).max(300) });
   const parsed = schema.safeParse(req.body);

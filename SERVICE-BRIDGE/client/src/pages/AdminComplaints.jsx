@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 const STATUSES = ['', 'OPEN', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED'];
 
 export default function AdminComplaints() {
+  const { user } = useAuth();
   const { t } = useLang();
   const [status, setStatus] = useState('OPEN');
   const [items, setItems] = useState([]);
@@ -35,7 +37,7 @@ export default function AdminComplaints() {
   }
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToVerification')}</Link>
+      <Link to={user?.role === 'district_manager' ? '/manager/dashboard' : '/admin/dashboard'}>{t('backToVerification')}</Link>
       <h1>{t('complaints')}</h1>
       <label style={{ maxWidth: 260 }}>Show<select value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((s) => <option key={s} value={s}>{s ? s.replace('_', ' ').toLowerCase() : 'all'}</option>)}</select></label>
       {msg && <p className="error" role="alert">{msg}</p>}
