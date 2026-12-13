@@ -22,7 +22,7 @@ export default function AdminPayments() {
   const s = pay.summary;
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToVerification')}</Link>
+      <Link to="/admin/dashboard">{t('backToVerification')}</Link>
       <h1>{t('paymentsAndPayouts')}</h1>
       {msg && <p className="error" role="alert">{msg}</p>}
       <div className="grid">

@@ -253,6 +253,26 @@ describe('ServiceBridge Core API & RBAC', () => {
     assert.equal(startVerify.status, 200);
     assert.equal(startVerify.data?.data?.booking?.status, 'IN_PROGRESS');
 
+    // Mid-job Extra Parts + Customer Approval
+    const addPart = await req('POST', `/bookings/${bookingId}/extra-parts`, { title: 'Brass Tap Valve', price: 250 }, proToken);
+    assert.equal(addPart.status, 201);
+    const partId = addPart.data?.data?.booking?.extraParts?.[0]?._id;
+    assert.ok(partId);
+
+    const approvePart = await req('POST', `/bookings/${bookingId}/extra-parts/${partId}/decision`, { decision: 'approve' }, custToken);
+    assert.equal(approvePart.status, 200);
+    assert.equal(approvePart.data?.data?.booking?.amountPaise, 75000);
+
+    // In-App SOS Emergency Alert during IN_PROGRESS booking
+    const sosRes = await req(
+      'POST',
+      `/bookings/${bookingId}/sos`,
+      { reason: 'Different person at doorstep', lat: 13.9299, lng: 75.5681 },
+      custToken
+    );
+    assert.equal(sosRes.status, 201);
+    assert.equal(sosRes.data?.data?.alertCount, 1);
+
     const readyRes = await req('POST', `/bookings/${bookingId}/ready`, null, proToken);
     assert.equal(readyRes.status, 200);
     assert.equal(readyRes.data?.data?.booking?.status, 'COMPLETION_PENDING');

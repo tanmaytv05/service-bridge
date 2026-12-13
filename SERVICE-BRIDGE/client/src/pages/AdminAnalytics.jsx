@@ -22,7 +22,7 @@ export default function AdminAnalytics() {
   ];
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToVerification')}</Link>
+      <Link to="/admin/dashboard">{t('backToVerification')}</Link>
       <h1>{t('analytics')}</h1>
       <div className="grid">{cards.map(([l, v]) => <div className="card" key={l}><small>{l}</small><strong style={{ fontSize: 22 }}>{v}</strong></div>)}</div>
       <h2>{t('bookingsLast14Days')}</h2>

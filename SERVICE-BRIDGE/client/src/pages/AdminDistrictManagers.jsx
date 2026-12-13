@@ -47,7 +47,7 @@ export default function AdminDistrictManagers() {
 
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToAdmin')}</Link>
+      <Link to="/admin/dashboard">{t('backToAdmin')}</Link>
       <h1 style={{ marginTop: 10 }}>{t('districtManagersTitle')}</h1>
       <p style={{ color: 'var(--mut)' }}>{t('districtManagersSub')}</p>
       {msg.text && <p className={msg.type === 'error' ? 'error' : 'ok'} role="alert">{msg.text}</p>}

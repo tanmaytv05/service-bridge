@@ -57,7 +57,7 @@ export default function AdminCategories() {
 
   return (
     <main className="wrap">
-      <Link to="/admin">{t('backToAdmin')}</Link>
+      <Link to="/admin/dashboard">{t('backToAdmin')}</Link>
       <h1 style={{ marginTop: 10 }}>{t('serviceCatCatalog')}</h1>
       {msg.t && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.t}</p>}
 
