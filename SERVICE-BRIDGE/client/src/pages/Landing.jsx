@@ -118,11 +118,19 @@ export default function Landing() {
         ['/admin/complaints', t('complaints')],
       ];
 
+  const hour = new Date().getHours();
+  const greetingKey = hour >= 5 && hour < 12 ? 'goodMorning' : hour >= 12 && hour < 17 ? 'goodAfternoon' : 'goodEvening';
+
   return (
     <main>
       <section className="hero wrap">
         <div className="hero-grid">
           <div>
+            {user?.name && (
+              <p style={{ margin: '0 0 8px', fontSize: 15, fontWeight: 700, color: 'var(--g)' }}>
+                {t(greetingKey)}, {user.name}
+              </p>
+            )}
             <span className="pill">{user ? (isDistrictManager ? (user.managedDistrict || liveDistrict || user.city || t('cities')) : (liveDistrict || user.city || t('cities'))) : t('cities')}</span>
             <h1>{heroTitle}</h1>
             <p>{heroSub}</p>
