@@ -5,10 +5,11 @@ import { useLang } from '../i18n/LanguageContext.jsx';
 // STUN only. Strict networks may also need a TURN server for symmetric NATs.
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
-export default function VideoRoom({ sessionId }) {
+export default function VideoRoom({ sessionId, onEndCall }) {
   const { t } = useLang();
   const localRef = useRef(null);
   const remoteRef = useRef(null);
+  const remoteAudioRef = useRef(null);
   const streamRef = useRef(null);
   const [status, setStatus] = useState('Starting camera & mic…');
   const [micOn, setMicOn] = useState(true);
@@ -21,8 +22,17 @@ export default function VideoRoom({ sessionId }) {
     let stopped = false;
     let chain = Promise.resolve();
     const remoteStream = new MediaStream();
+    const remoteAudioStream = new MediaStream();
+
+    if (remoteRef.current) remoteRef.current.srcObject = remoteStream;
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.srcObject = remoteAudioStream;
+      remoteAudioRef.current.muted = false;
+      remoteAudioRef.current.volume = 1.0;
+    }
 
     async function handle(d) {
+      if (!pc) return;
       if (d.sdp) {
         await pc.setRemoteDescription(d.sdp);
         if (d.sdp.type === 'offer') {
@@ -36,6 +46,7 @@ export default function VideoRoom({ sessionId }) {
     }
     const onSignal = (d) => { chain = chain.then(() => handle(d)).catch(() => {}); };
     const onReady = async () => {
+      if (!pc) return;
       const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
       await pc.setLocalDescription(offer);
       socket.emit('vv:signal', { sdp: pc.localDescription });
@@ -66,14 +77,23 @@ export default function VideoRoom({ sessionId }) {
 
       pc.ontrack = (e) => {
         if (e.track) {
-          remoteStream.addTrack(e.track);
+          if (!remoteStream.getTracks().some((tr) => tr.id === e.track.id)) {
+            remoteStream.addTrack(e.track);
+          }
+          if (e.track.kind === 'audio' && !remoteAudioStream.getTracks().some((tr) => tr.id === e.track.id)) {
+            remoteAudioStream.addTrack(e.track);
+          }
         }
-        const targetStream = e.streams?.[0] || remoteStream;
         if (remoteRef.current) {
-          remoteRef.current.srcObject = targetStream;
-          remoteRef.current.muted = false;
-          remoteRef.current.volume = 1.0;
-          remoteRef.current.play().catch(() => setAudioBlocked(true));
+          if (remoteRef.current.srcObject !== remoteStream) remoteRef.current.srcObject = remoteStream;
+          remoteRef.current.muted = true; // audio plays through dedicated remoteAudioRef to avoid autoplay/track-reset mute
+          remoteRef.current.play().catch(() => {});
+        }
+        if (remoteAudioRef.current) {
+          if (remoteAudioRef.current.srcObject !== remoteAudioStream) remoteAudioRef.current.srcObject = remoteAudioStream;
+          remoteAudioRef.current.muted = false;
+          remoteAudioRef.current.volume = 1.0;
+          remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
         }
         setStatus('Connected');
       };
@@ -112,17 +132,19 @@ export default function VideoRoom({ sessionId }) {
   };
 
   const enableSpeaker = () => {
-    if (!remoteRef.current) return;
-    remoteRef.current.muted = false;
-    remoteRef.current.volume = 1.0;
-    remoteRef.current.play().then(() => setAudioBlocked(false)).catch(() => {});
+    const el = remoteAudioRef.current || remoteRef.current;
+    if (!el) return;
+    el.muted = false;
+    el.volume = 1.0;
+    el.play().then(() => setAudioBlocked(false)).catch(() => {});
   };
 
   return (
     <div className="card" style={{ display: 'grid', gap: 10 }}>
       <strong>{status}</strong>
+      <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: 'none' }} />
       <div className="grid">
-        <video ref={remoteRef} autoPlay playsInline style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 160 }} />
+        <video ref={remoteRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 160 }} />
         <video ref={localRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 160 }} />
       </div>
       <div className="row" style={{ gap: 8 }}>
@@ -132,9 +154,17 @@ export default function VideoRoom({ sessionId }) {
         <button type="button" className={camOn ? 'btn ghost' : 'btn'} onClick={toggleCam}>
           {camOn ? t('cameraOff') : t('cameraOn')}
         </button>
-        {audioBlocked && (
-          <button type="button" className="btn" onClick={enableSpeaker}>
-            {t('enableAudio')}
+        <button type="button" className={audioBlocked ? 'btn' : 'btn ghost'} onClick={enableSpeaker}>
+          {audioBlocked ? t('enableAudio') : 'Speaker On'}
+        </button>
+        {onEndCall && (
+          <button
+            type="button"
+            className="btn"
+            style={{ background: '#b42318', borderColor: '#b42318' }}
+            onClick={onEndCall}
+          >
+            End Call
           </button>
         )}
       </div>

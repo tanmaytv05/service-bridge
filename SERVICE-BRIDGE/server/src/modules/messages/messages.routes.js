@@ -11,8 +11,12 @@ import { notify } from '../notifications/notify.js';
 const escapeRx = (s) => String(s || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const sendSchema = z.object({
-  recipientId: z.string().trim().min(1, 'Select a recipient'),
+  recipientId: z.string().trim().optional(),
+  recipientIds: z.array(z.string().trim().min(1)).optional(),
   body: z.string().trim().min(1, 'Enter a message').max(1000),
+}).refine((d) => !!d.recipientId || (d.recipientIds && d.recipientIds.length > 0), {
+  message: 'Select at least one recipient',
+  path: ['recipientId'],
 });
 
 async function getAllowedContacts(user) {
@@ -83,13 +87,21 @@ router.post(
   '/',
   validate(sendSchema),
   asyncHandler(async (req, res) => {
-    const { recipientId, body } = req.body;
+    const { recipientId, recipientIds, body } = req.body;
     const { contacts, broadcasts } = await getAllowedContacts(req.user);
 
     let targets = [];
     let isBroadcast = false;
 
-    if (broadcasts.some((b) => b.id === recipientId)) {
+    if (Array.isArray(recipientIds) && recipientIds.length > 0) {
+      const uniqueIds = [...new Set(recipientIds.map(String))];
+      targets = uniqueIds.map((id) => {
+        const match = contacts.find((c) => String(c._id) === id);
+        if (!match) throw new ApiError(403, 'You cannot message one or more selected users');
+        return match;
+      });
+      isBroadcast = targets.length > 1;
+    } else if (broadcasts.some((b) => b.id === recipientId)) {
       isBroadcast = true;
       if (recipientId === 'ALL_MANAGERS') {
         targets = contacts.filter((c) => c.role === 'district_manager');
@@ -128,6 +140,28 @@ router.post(
     );
 
     res.status(201).json({ success: true, data: { sentCount: created.length } });
+  })
+);
+
+router.delete(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    const deleted = await InternalMessage.deleteOne({
+      _id: req.params.id,
+      $or: [{ senderId: req.user._id }, { recipientId: req.user._id }],
+    });
+    if (!deleted.deletedCount) throw new ApiError(404, 'Message not found');
+    res.json({ success: true, data: { deletedId: req.params.id } });
+  })
+);
+
+router.delete(
+  '/',
+  asyncHandler(async (req, res) => {
+    const deleted = await InternalMessage.deleteMany({
+      $or: [{ senderId: req.user._id }, { recipientId: req.user._id }],
+    });
+    res.json({ success: true, data: { deletedCount: deleted.deletedCount } });
   })
 );
 
