@@ -84,6 +84,7 @@ export function initSockets(httpServer) {
       }
     });
     socket.on('vv:signal', (data) => { if (socket.data.room) socket.to(socket.data.room).emit('vv:signal', data); });
+    socket.on('vv:media', (data) => { if (socket.data.room) socket.to(socket.data.room).emit('vv:media', data); });
     socket.on('disconnect', () => { if (socket.data.room) socket.to(socket.data.room).emit('vv:left'); });
   });
   return io;

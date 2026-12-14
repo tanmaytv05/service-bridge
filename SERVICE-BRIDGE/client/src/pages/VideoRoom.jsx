@@ -29,6 +29,8 @@ export default function VideoRoom({ sessionId, onEndCall }) {
   const [status, setStatus] = useState('Starting camera & mic…');
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  const [remoteMicOn, setRemoteMicOn] = useState(true);
+  const [remoteCamOn, setRemoteCamOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [audioBlocked, setAudioBlocked] = useState(false);
 
@@ -62,13 +64,22 @@ export default function VideoRoom({ sessionId, onEndCall }) {
       }
     }
     const onSignal = (d) => { chain = chain.then(() => handle(d)).catch(() => {}); };
+    const onMedia = (d) => {
+      if (typeof d?.micOn === 'boolean') setRemoteMicOn(d.micOn);
+      if (typeof d?.camOn === 'boolean') setRemoteCamOn(d.camOn);
+    };
     const onReady = async () => {
       if (!pc) return;
+      socket.emit('vv:media', { micOn: true, camOn: true });
       const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
       await pc.setLocalDescription(offer);
       socket.emit('vv:signal', { sdp: pc.localDescription });
     };
-    const onLeft = () => setStatus('The other person left the interview.');
+    const onLeft = () => {
+      setStatus('The other person left the interview.');
+      setRemoteMicOn(true);
+      setRemoteCamOn(true);
+    };
 
     (async () => {
       if (!socket.connected) socket.connect();
@@ -131,15 +142,20 @@ export default function VideoRoom({ sessionId, onEndCall }) {
       };
 
       socket.on('vv:signal', onSignal);
+      socket.on('vv:media', onMedia);
       socket.on('vv:ready', onReady);
       socket.on('vv:left', onLeft);
-      socket.emit('vv:join', sessionId, (r) => setStatus(r.ok ? 'Waiting for the other person…' : r.message));
+      socket.emit('vv:join', sessionId, (r) => {
+        setStatus(r.ok ? 'Waiting for the other person…' : r.message);
+        if (r.ok) socket.emit('vv:media', { micOn: true, camOn: true });
+      });
     })();
 
     return () => {
       stopped = true;
       socket.emit('vv:leave');
       socket.off('vv:signal', onSignal);
+      socket.off('vv:media', onMedia);
       socket.off('vv:ready', onReady);
       socket.off('vv:left', onLeft);
       pc?.close();
@@ -152,12 +168,14 @@ export default function VideoRoom({ sessionId, onEndCall }) {
     const next = !micOn;
     streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = next; });
     setMicOn(next);
+    socket.emit('vv:media', { micOn: next, camOn });
   };
 
   const toggleCam = () => {
     const next = !camOn;
     streamRef.current?.getVideoTracks().forEach((tr) => { tr.enabled = next; });
     setCamOn(next);
+    socket.emit('vv:media', { micOn, camOn: next });
   };
 
   const toggleSpeaker = () => {
@@ -177,8 +195,59 @@ export default function VideoRoom({ sessionId, onEndCall }) {
     <div className="card" style={{ display: 'grid', gap: 12 }}>
       <strong>{status}</strong>
       <div className="grid">
-        <video ref={remoteRef} autoPlay playsInline style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180 }} />
-        <video ref={localRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180 }} />
+        <div style={{ position: 'relative' }}>
+          <video ref={remoteRef} autoPlay playsInline style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180, display: 'block' }} />
+          <span
+            style={{
+              position: 'absolute',
+              left: 10,
+              bottom: 10,
+              padding: '4px 10px',
+              borderRadius: 999,
+              fontSize: 12,
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              background: remoteMicOn ? 'rgba(17, 42, 34, 0.78)' : 'rgba(180, 35, 24, 0.92)',
+              color: '#FFFFFF',
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              {!remoteMicOn && <line x1="2" y1="2" x2="22" y2="22" />}
+            </svg>
+            {remoteMicOn ? 'Mic On' : 'Muted'}
+            {!remoteCamOn && ' · Cam Off'}
+          </span>
+        </div>
+        <div style={{ position: 'relative' }}>
+          <video ref={localRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180, display: 'block' }} />
+          <span
+            style={{
+              position: 'absolute',
+              left: 10,
+              bottom: 10,
+              padding: '4px 10px',
+              borderRadius: 999,
+              fontSize: 12,
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              background: micOn ? 'rgba(17, 42, 34, 0.78)' : 'rgba(180, 35, 24, 0.92)',
+              color: '#FFFFFF',
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              {!micOn && <line x1="2" y1="2" x2="22" y2="22" />}
+            </svg>
+            You · {micOn ? 'Mic On' : 'Muted'}
+          </span>
+        </div>
       </div>
       <div className="row" style={{ gap: 12, justifyContent: 'center', alignItems: 'center' }}>
         <button
