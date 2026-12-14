@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { Component, lazy, Suspense, useState, useEffect } from 'react';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import { useLang } from './i18n/LanguageContext.jsx';
@@ -212,7 +212,17 @@ function Nav() {
             <Link to="/" style={linkStyle(pathname === '/')} onClick={close}>{t('home')}</Link>
             {user ? (
               <>
-                <Link to="/dashboard" style={linkStyle(pathname === '/dashboard' || pathname === `/${user.role}`)} onClick={close}>{t('dashboard')}</Link>
+                <Link
+                  to="/dashboard"
+                  style={linkStyle(
+                    pathname === '/dashboard'
+                    || (user.role === 'district_manager' && pathname.startsWith('/manager'))
+                    || pathname.startsWith(`/${user.role}`)
+                  )}
+                  onClick={close}
+                >
+                  {t('dashboard')}
+                </Link>
                 {user.role === 'customer' && <Link to="/customer/requests" style={linkStyle(pathname.startsWith('/customer/requests'))} onClick={close}>{t('myRequests')}</Link>}
                 {user.role === 'customer' && <Link to="/customer/referrals" style={linkStyle(pathname === '/customer/referrals')} onClick={close}>{t('referFriend')}</Link>}
                 {user.role === 'professional' && <Link to="/professional/requests" style={linkStyle(pathname === '/professional/requests')} onClick={close}>{t('requests')}</Link>}
@@ -261,11 +271,36 @@ function GuestOnly({ children }) {
   return children;
 }
 
+class RouteErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="wrap narrow">
+          <div className="card">
+            <h2>Something went wrong</h2>
+            <p className="muted">A page resource failed to load. Please refresh to get the latest version.</p>
+            <button type="button" className="btn" onClick={() => window.location.reload()}>Refresh page</button>
+          </div>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
     <>
       <OtpToast />
       <Nav />
+      <RouteErrorBoundary>
       <Suspense fallback={<p className="center">Loading…</p>}>
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -308,9 +343,10 @@ export default function App() {
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute roles={['customer', 'professional']}><Support /></ProtectedRoute>} />
         <Route path="/messages" element={<ProtectedRoute roles={['admin', 'district_manager', 'professional']}><Messages /></ProtectedRoute>} />
-        <Route path="*" element={<p className="center">Page not found.</p>} />
+        <Route path="*" element={<main className="wrap narrow"><div className="card"><h2>Page not found</h2><p className="muted">The page you requested does not exist.</p><Link to="/" className="btn">Go Home</Link></div></main>} />
       </Routes>
       </Suspense>
+      </RouteErrorBoundary>
     </>
   );
 }

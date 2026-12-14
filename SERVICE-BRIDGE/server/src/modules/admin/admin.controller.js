@@ -100,10 +100,17 @@ export const addProfessional = asyncHandler(async (req, res) => {
     profile = await Professional.create({
       userId: user._id, city: data.city, categories: uniqueCategories, skills: data.skills, serviceAreas: data.serviceAreas, experienceYears: data.experienceYears,
       status: 'approved', addedByAdmin: true, addedBy: req.user._id,
+      reviewedBy: req.user._id, reviewedAt: new Date(),
       availability: 'available',
       ...(data.lat !== undefined && { location: { type: 'Point', coordinates: [data.lng, data.lat] } }),
     });
-    await AuditLog.create({ adminId: req.user._id, action: 'professional_added', targetType: 'Professional', targetId: profile._id, reason: 'Added directly by admin' });
+    await AuditLog.create({
+      adminId: req.user._id,
+      action: 'professional_added',
+      targetType: 'Professional',
+      targetId: profile._id,
+      reason: req.user.role === 'district_manager' ? 'Added directly by district manager' : 'Added directly by admin',
+    });
     return res.status(201).json({ success: true, data: { profile: await profile.populate('userId', 'name email phone') } });
   } catch (error) {
     if (profile) await Professional.deleteOne({ _id: profile._id });

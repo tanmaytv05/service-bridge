@@ -96,6 +96,7 @@ router.post('/:id/cancel', authorize('customer', 'professional'), validate(z.obj
     { returnDocument: 'after' }
   );
   if (!updated) throw new ApiError(409, 'Only confirmed bookings can be cancelled');
+  await ServiceRequest.updateOne({ _id: updated.requestId, status: 'booked' }, { $set: { status: 'cancelled' } });
   const otherUser = String(req.user._id) === String(updated.customerId) ? (await Professional.findById(updated.professionalId))?.userId : updated.customerId;
   if (otherUser) await notify(otherUser, { type: 'booking', title: 'Booking cancelled', body: 'A confirmed booking was cancelled.', link: '/bookings' });
   res.json({ success: true, data: { booking: updated } });
@@ -163,8 +164,7 @@ router.post('/:id/extra-parts/:partId/decision', authorize('customer'), validate
     {
       _id: req.params.id,
       customerId: req.user._id,
-      'extraParts._id': req.params.partId,
-      'extraParts.status': 'PENDING',
+      extraParts: { $elemMatch: { _id: req.params.partId, status: 'PENDING' } },
     },
     update,
     { returnDocument: 'after' }

@@ -117,8 +117,9 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
 router.post('/login', authLimiter, validate(loginSchema), asyncHandler(async (req, res) => {
   const email = req.body.email.toLowerCase();
   const user = await User.findOne({ email }).select('+password');
-  if (!user) throw new ApiError(404, 'The entered email does not exist');
-  if (!(await user.comparePassword(req.body.password))) throw new ApiError(401, 'Incorrect password');
+  if (!user || !(await user.comparePassword(req.body.password))) {
+    throw new ApiError(401, 'Invalid email or password');
+  }
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
   assertPortalRole(req.body.portal, user.role);
   if (env.nodeEnv === 'production' && !emailEnabled() && !env.demoOtpEcho) {
@@ -284,6 +285,7 @@ router.post('/reset-password', authLimiter, validate(resetPasswordSchema), async
   const user = await User.findOne({ email });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
   user.password = req.body.newPassword;
+  user.sessionTokenId = crypto.randomUUID();
   await user.save();
   res.json({ success: true, message: 'Password reset successful. You can now log in with your new password.' });
 }));
