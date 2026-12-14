@@ -6,7 +6,7 @@ import { useLang } from '../i18n/LanguageContext.jsx';
 export default function InstallAppButton() {
   const { user } = useAuth();
   const { t } = useLang();
-  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(() => window.__sbInstallPrompt || null);
   const [installed, setInstalled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [help, setHelp] = useState('');
@@ -24,15 +24,20 @@ export default function InstallAppButton() {
 
     const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
     setInstalled(Boolean(isStandalone));
+    const syncPrompt = () => setInstallPrompt(window.__sbInstallPrompt || null);
     const onBeforeInstall = (event) => {
       event.preventDefault();
+      window.__sbInstallPrompt = event;
       setInstallPrompt(event);
     };
-    const onInstalled = () => { setInstalled(true); setInstallPrompt(null); setHelp(''); };
+    const onInstalled = () => { window.__sbInstallPrompt = null; setInstalled(true); setInstallPrompt(null); setHelp(''); };
+    syncPrompt();
+    window.addEventListener('sb-install-ready', syncPrompt);
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
       window.removeEventListener('resize', checkMobile);
+      window.removeEventListener('sb-install-ready', syncPrompt);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
@@ -106,6 +111,7 @@ export default function InstallAppButton() {
     await installPrompt.prompt();
     const result = await installPrompt.userChoice;
     if (result?.outcome === 'accepted') setInstalled(true);
+    window.__sbInstallPrompt = null;
     setInstallPrompt(null);
   };
 
