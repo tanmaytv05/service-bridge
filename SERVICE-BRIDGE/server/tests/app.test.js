@@ -290,4 +290,61 @@ describe('ServiceBridge Core API & RBAC', () => {
     assert.equal(split.commissionPaise, 7500);
     assert.equal(split.professionalSharePaise, 42500);
   });
+
+  it('rejects out-of-area requests, enforces customer/analytics RBAC, and invalidates JWT on password reset', async () => {
+    const uniq = Date.now() + 2;
+    const custEmail = `test_area_${uniq}@example.com`;
+    const custReg = await req('POST', '/auth/register', {
+      name: 'Area Test Customer',
+      email: custEmail,
+      phone: `9${String(uniq).slice(-9)}`,
+      password: 'Password123',
+      role: 'customer',
+      city: 'Shivamogga',
+      acceptedTerms: true,
+    });
+    assert.equal(custReg.status, 201);
+    const custToken = custReg.data?.data?.token;
+    createdEmails.push(custEmail);
+
+    // Out-of-area request (Udupi) must be rejected with 400
+    const udupiReq = await req(
+      'POST',
+      '/service-requests',
+      {
+        category: 'plumbing',
+        description: 'Need plumber in Udupi city center',
+        address: 'Udupi Main Road',
+        lat: 13.3409,
+        lng: 74.7421,
+        preferredDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+        preferredTime: '11:00',
+        urgency: 'normal',
+      },
+      custToken
+    );
+    assert.equal(udupiReq.status, 400);
+
+    // Customer cannot access admin/manager customer directory or analytics details
+    const custListForbidden = await req('GET', '/admin/customers', null, custToken);
+    assert.equal(custListForbidden.status, 403);
+    const analyticsForbidden = await req('GET', '/admin/analytics/details?metric=requests', null, custToken);
+    assert.equal(analyticsForbidden.status, 403);
+
+    // Password reset rotates sessionTokenId and invalidates existing JWT
+    const forgotRes = await req('POST', '/auth/forgot-password', { email: custEmail });
+    assert.equal(forgotRes.status, 200);
+    const resetOtp = forgotRes.data?.data?.devOtp;
+    assert.ok(resetOtp);
+
+    const resetRes = await req('POST', '/auth/reset-password', {
+      email: custEmail,
+      otp: resetOtp,
+      newPassword: 'NewPassword123',
+    });
+    assert.equal(resetRes.status, 200);
+
+    const staleMe = await req('GET', '/auth/me', null, custToken);
+    assert.equal(staleMe.status, 401);
+  });
 });

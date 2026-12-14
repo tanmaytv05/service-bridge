@@ -21,6 +21,13 @@ export default function AdminHome() {
   const [customers, setCustomers] = useState([]);
   const [msg, setMsg] = useState('');
 
+  useEffect(() => {
+    const nextTab = searchParams.get('tab');
+    const nextStatus = searchParams.get('status');
+    if (nextTab === 'customers' || nextTab === 'professionals') setViewTab(nextTab);
+    if (STATUSES.includes(nextStatus)) setStatus(nextStatus);
+  }, [searchParams]);
+
   const loadList = () => api.get('/admin/professionals', { params: { status } }).then((r) => setItems(r.data.data.items)).catch((e) => setMsg(errorText(e)));
   const loadCustomers = () => api.get('/admin/customers').then((r) => setCustomers(r.data.data.items || [])).catch((e) => setMsg(errorText(e)));
   useEffect(() => { loadList(); }, [status]);
