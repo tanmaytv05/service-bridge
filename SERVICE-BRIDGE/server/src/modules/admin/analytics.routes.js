@@ -34,4 +34,36 @@ router.get('/', asyncHandler(async (req, res) => {
   } });
 }));
 
+router.get('/details', asyncHandler(async (req, res) => {
+  const metric = String(req.query.metric || '');
+  if (metric === 'requests') {
+    const items = await ServiceRequest.find().sort({ createdAt: -1 }).limit(50)
+      .populate('customerId', 'name phone')
+      .select('category description address preferredDate preferredTime status urgency createdAt');
+    return res.json({ success: true, data: { metric, items } });
+  }
+  if (['bookings', 'active', 'completed', 'cancelled'].includes(metric)) {
+    const statusMap = {
+      active: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'],
+      completed: ['COMPLETED'],
+      cancelled: ['CANCELLED'],
+    };
+    const filter = statusMap[metric] ? { status: { $in: statusMap[metric] } } : {};
+    const items = await Booking.find(filter).sort({ createdAt: -1 }).limit(50)
+      .populate('customerId', 'name')
+      .populate({ path: 'professionalId', select: 'city userId', populate: { path: 'userId', select: 'name' } })
+      .populate('requestId', 'category preferredDate preferredTime')
+      .select('status paymentStatus amountPaise slotKey createdAt');
+    return res.json({ success: true, data: { metric, items } });
+  }
+  if (metric === 'reviews') {
+    const items = await Review.find().sort({ createdAt: -1 }).limit(50)
+      .populate('customerId', 'name')
+      .populate({ path: 'professionalId', select: 'userId', populate: { path: 'userId', select: 'name' } })
+      .select('rating comment createdAt');
+    return res.json({ success: true, data: { metric, items } });
+  }
+  return res.status(400).json({ success: false, message: 'Unknown analytics metric' });
+}));
+
 export default router;

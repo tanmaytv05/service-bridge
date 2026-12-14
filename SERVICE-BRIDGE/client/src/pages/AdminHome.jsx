@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
@@ -9,11 +9,14 @@ const STATUSES = ['under_review', 'pending', 'approved', 'rejected', 'suspended'
 
 export default function AdminHome() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { t } = useLang();
   const isSuperAdmin = user?.role === 'admin';
-  const [viewTab, setViewTab] = useState('professionals');
-  const [status, setStatus] = useState('under_review');
+  const initTab = searchParams.get('tab') === 'customers' ? 'customers' : 'professionals';
+  const initStatus = STATUSES.includes(searchParams.get('status')) ? searchParams.get('status') : 'under_review';
+  const [viewTab, setViewTab] = useState(initTab);
+  const [status, setStatus] = useState(initStatus);
   const [items, setItems] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [msg, setMsg] = useState('');
