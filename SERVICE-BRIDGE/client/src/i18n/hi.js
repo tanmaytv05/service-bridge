@@ -343,7 +343,7 @@ export default {
     notNow: 'अभी नहीं',
     // Admin subpages
     backToAdmin: '← एडमिन पर वापस जाएं',
-    backToVerification: '← सत्यापन पर वापस जाएं',
+    backToVerification: '← वापस',
     serviceCatCatalog: 'सेवा श्रेणियां और कैटलॉग',
     categoriesCommission: 'श्रेणियां और कमीशन',
     newCategory: 'नई श्रेणी',

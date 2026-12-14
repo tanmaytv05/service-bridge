@@ -343,7 +343,7 @@ export default {
     notNow: 'ಈಗ ಬೇಡ',
     // Admin subpages
     backToAdmin: '← ನಿರ್ವಾಹಕರಿಗೆ ಹಿಂತಿರುಗಿ',
-    backToVerification: '← ಪರಿಶೀಲನೆಗೆ ಹಿಂತಿರುಗಿ',
+    backToVerification: '← ಹಿಂದೆ',
     serviceCatCatalog: 'ಸೇವಾ ವಿಭಾಗಗಳು ಮತ್ತು ಕ್ಯಾಟಲಾಗ್',
     categoriesCommission: 'ವಿಭಾಗಗಳು ಮತ್ತು ಕಮಿಷನ್',
     newCategory: 'ಹೊಸ ವಿಭಾಗ',

@@ -348,7 +348,7 @@ const DICT = {
     notNow: 'Not now',
     // Admin subpages
     backToAdmin: '← Back to admin',
-    backToVerification: '← Back to verification',
+    backToVerification: '← Back',
     serviceCatCatalog: 'Service categories & catalog',
     categoriesCommission: 'Categories & commission',
     newCategory: 'New category',
