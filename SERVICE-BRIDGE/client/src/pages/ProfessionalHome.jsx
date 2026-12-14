@@ -120,7 +120,6 @@ export default function ProfessionalHome() {
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ margin: 0 }}>{t('availability')}</h2>
-                <small style={{ color: 'var(--mut)' }}>{t('offlineVisibilityNote')}</small>
               </div>
               <span className="pill">
                 {profile.availability === 'available' ? t('availAvailable') : profile.availability === 'busy' ? t('availBusy') : t('availOffline')}

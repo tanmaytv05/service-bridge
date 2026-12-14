@@ -40,7 +40,6 @@ export default function ProfessionalLocation({ profile, onChange }) {
           </select>
         </label>
         {msg.t && <p className={msg.ok ? 'ok' : 'error'} role="status">{msg.t}</p>}
-        <small>{t('offlineVisibilityNote')}</small>
       </div>
     </>
   );

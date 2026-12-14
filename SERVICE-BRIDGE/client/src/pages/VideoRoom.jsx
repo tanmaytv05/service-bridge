@@ -241,9 +241,11 @@ export default function VideoRoom({ sessionId, onEndCall }) {
           </button>
         )}
       </div>
-      <small style={{ textAlign: 'center', color: 'var(--mut)' }}>
-        {audioBlocked ? 'Tap the highlighted speaker icon to unmute audio.' : 'This interview is not recorded. Ensure your microphone and speaker volume are turned up.'}
-      </small>
+      {audioBlocked && (
+        <small style={{ textAlign: 'center', color: 'var(--mut)' }}>
+          Tap the highlighted speaker icon to unmute audio.
+        </small>
+      )}
     </div>
   );
 }

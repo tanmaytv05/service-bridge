@@ -32,7 +32,6 @@ export default function Earnings() {
           </div>
         ))}
       </div>
-      <small>Payouts are recorded by the admin in this prototype. Fees and taxes are not modelled.</small>
     </main>
   );
 }

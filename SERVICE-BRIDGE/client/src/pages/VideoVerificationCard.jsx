@@ -72,7 +72,6 @@ export default function VideoVerificationCard() {
         {s?.status === 'LIVE' && joined && <VideoRoom sessionId={s._id} onEndCall={() => setJoined(false)} />}
         {s?.status === 'COMPLETED' && <p>{t('lastResult')}: <strong>{s.result}</strong>{s.notes && ` (${s.notes})`}</p>}
         {msg && <p className="error" role="alert">{msg}</p>}
-        <small>{t('videoConsentNote')}</small>
       </div>
     </>
   );
