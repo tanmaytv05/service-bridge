@@ -60,7 +60,7 @@ export default function NewRequest() {
     if (navigator.permissions?.query) {
       navigator.permissions.query({ name: 'geolocation' })
         .then((res) => {
-          if (res.state === 'granted') useGps();
+          if (res.state === 'granted') fetchGpsLocation();
           else if (res.state === 'prompt') setAskLoc(true);
         })
         .catch(() => setAskLoc(true));
@@ -77,7 +77,7 @@ export default function NewRequest() {
 
   const allowLiveLocation = () => {
     setAskLoc(false);
-    useGps();
+    fetchGpsLocation();
   };
 
   function stopCamera() {
@@ -130,7 +130,7 @@ export default function NewRequest() {
     }
   };
 
-  const useGps = () => {
+  const fetchGpsLocation = () => {
     setError('');
     setLocBusy(true);
     navigator.geolocation.getCurrentPosition(
@@ -196,7 +196,7 @@ export default function NewRequest() {
         <label>{t('describeProblem')}<input value={f.description} onChange={set('description')} required /></label>
         <label>{t('address')}<input value={f.address} onChange={set('address')} required /></label>
         <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); setOutOfArea(false); setError(''); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
-        <button type="button" className="btn ghost" disabled={locBusy} onClick={useGps}>{locBusy ? t('searching') : t('useMyLocation')}</button>
+        <button type="button" className="btn ghost" disabled={locBusy} onClick={fetchGpsLocation}>{locBusy ? t('searching') : t('useMyLocation')}</button>
         <label>{t('preferredDate')}<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
         <label>{t('preferredTime')}<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
         <label>{t('urgency')}<select value={f.urgency} onChange={set('urgency')}><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>

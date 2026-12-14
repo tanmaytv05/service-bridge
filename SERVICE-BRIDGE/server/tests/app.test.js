@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
+import { io as ioClient } from '../../client/node_modules/socket.io-client/build/esm/index.js';
 import app from '../src/app.js';
+import { initSockets } from '../src/sockets/index.js';
 import { env } from '../src/config/env.js';
 import { connectDB } from '../src/config/db.js';
 import { User } from '../src/modules/users/user.model.js';
@@ -14,13 +16,18 @@ import { Booking } from '../src/modules/bookings/booking.model.js';
 import { OTPVerification } from '../src/modules/otp/otp.model.js';
 import { SupportTicket } from '../src/modules/support/support.model.js';
 import { Notification } from '../src/modules/notifications/notification.model.js';
+import { VideoVerification } from '../src/modules/videoVerification/videoVerification.model.js';
+import { AuditLog } from '../src/modules/admin/auditLog.model.js';
 import { splitAmount } from '../src/modules/payments/payments.service.js';
 
 let server;
+let ioServer;
 let baseUrl;
+let wsUrl;
 const createdEmails = [];
 const createdRequestIds = [];
 const createdBookingIds = [];
+const createdVideoIds = [];
 
 const req = async (method, path, body, token) => {
   const res = await fetch(`${baseUrl}${path}`, {
@@ -41,12 +48,18 @@ const req = async (method, path, body, token) => {
 before(async () => {
   await connectDB();
   server = http.createServer(app);
+  ioServer = initSockets(server);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   baseUrl = `http://127.0.0.1:${port}/api`;
+  wsUrl = `http://127.0.0.1:${port}`;
 });
 
 after(async () => {
+  if (createdVideoIds.length > 0) {
+    await AuditLog.deleteMany({ targetId: { $in: createdVideoIds } });
+    await VideoVerification.deleteMany({ _id: { $in: createdVideoIds } });
+  }
   if (createdBookingIds.length > 0) {
     await OTPVerification.deleteMany({ bookingId: { $in: createdBookingIds } });
     await Booking.deleteMany({ _id: { $in: createdBookingIds } });
@@ -63,6 +76,7 @@ after(async () => {
     await Notification.deleteMany({ userId: { $in: uids } });
     await User.deleteMany({ _id: { $in: uids } });
   }
+  ioServer?.close();
   await new Promise((resolve) => server.close(resolve));
   await mongoose.disconnect();
 });
@@ -346,5 +360,99 @@ describe('ServiceBridge Core API & RBAC', () => {
 
     const staleMe = await req('GET', '/auth/me', null, custToken);
     assert.equal(staleMe.status, 401);
+  });
+
+  it('authorizes WebRTC video verification rooms and relays vv:media mute state via Socket.IO', async () => {
+    const uniq = Date.now() + 3;
+    const proEmail = `test_vv_pro_${uniq}@example.com`;
+    const adminEmail = `test_vv_admin_${uniq}@example.com`;
+    const custEmail = `test_vv_cust_${uniq}@example.com`;
+    createdEmails.push(proEmail, adminEmail, custEmail);
+
+    const proUser = await User.create({
+      name: 'VV Pro',
+      email: proEmail,
+      phone: `7${String(uniq).slice(-9)}`,
+      password: 'Password123',
+      role: 'professional',
+      city: 'Shivamogga',
+      sessionTokenId: 'vv-pro-sid',
+    });
+    const proToken = jwt.sign({ id: proUser._id, sid: 'vv-pro-sid' }, env.jwtSecret, { expiresIn: '1h' });
+
+    await Professional.create({
+      userId: proUser._id,
+      city: 'Shivamogga',
+      categories: ['plumbing'],
+      status: 'under_review',
+    });
+
+    const custUser = await User.create({
+      name: 'VV Cust',
+      email: custEmail,
+      phone: `6${String(uniq).slice(-9)}`,
+      password: 'Password123',
+      role: 'customer',
+      city: 'Shivamogga',
+      sessionTokenId: 'vv-cust-sid',
+    });
+    const custToken = jwt.sign({ id: custUser._id, sid: 'vv-cust-sid' }, env.jwtSecret, { expiresIn: '1h' });
+
+    const adminUser = await User.create({
+      name: 'VV Admin',
+      email: adminEmail,
+      phone: `8${String(uniq).slice(-9)}`,
+      password: 'Password123',
+      role: 'admin',
+      city: 'Shivamogga',
+      sessionTokenId: 'vv-admin-sid',
+    });
+    const adminToken = jwt.sign({ id: adminUser._id, sid: 'vv-admin-sid' }, env.jwtSecret, { expiresIn: '1h' });
+
+    const reqRes = await req('POST', '/video-verification/request', { preferredSlot: '11:00 AM' }, proToken);
+    assert.equal(reqRes.status, 201);
+    const sessionId = reqRes.data?.data?.session?._id;
+    assert.ok(sessionId);
+    createdVideoIds.push(sessionId);
+
+    const startRes = await req('POST', `/video-verification/${sessionId}/start`, null, adminToken);
+    assert.equal(startRes.status, 200);
+    assert.equal(startRes.data?.data?.session?.status, 'LIVE');
+
+    const connectSocket = (token) => new Promise((resolve, reject) => {
+      const s = ioClient(wsUrl, { auth: { token }, transports: ['websocket'] });
+      s.once('connect', () => resolve(s));
+      s.once('connect_error', reject);
+    });
+
+    const [adminSock, proSock, custSock] = await Promise.all([
+      connectSocket(adminToken),
+      connectSocket(proToken),
+      connectSocket(custToken),
+    ]);
+
+    try {
+      const joinAck = (sock) => new Promise((resolve) => sock.emit('vv:join', sessionId, resolve));
+      const aJoin = await joinAck(adminSock);
+      assert.equal(aJoin.ok, true);
+      const pJoin = await joinAck(proSock);
+      assert.equal(pJoin.ok, true);
+      const cJoin = await joinAck(custSock);
+      assert.equal(cJoin.ok, false);
+
+      const mediaReceived = new Promise((resolve) => proSock.once('vv:media', resolve));
+      adminSock.emit('vv:media', { micOn: false, camOn: true });
+      const relayed = await mediaReceived;
+      assert.equal(relayed.micOn, false);
+      assert.equal(relayed.camOn, true);
+
+      const doneRes = await req('POST', `/video-verification/${sessionId}/result`, { result: 'PASSED', notes: 'Clear audio & video' }, adminToken);
+      assert.equal(doneRes.status, 200);
+      assert.equal(doneRes.data?.data?.session?.status, 'COMPLETED');
+    } finally {
+      adminSock.disconnect();
+      proSock.disconnect();
+      custSock.disconnect();
+    }
   });
 });

@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { protect, authorize } from '../../middleware/auth.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
-import { User } from '../users/user.model.js';
 import { Referral } from './referral.model.js';
 import { ensureReferralCode, REFERRAL_REWARD_PAISE } from './referralCode.js';
 

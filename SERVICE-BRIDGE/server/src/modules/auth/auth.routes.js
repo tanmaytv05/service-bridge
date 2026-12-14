@@ -173,6 +173,9 @@ router.post('/login/email-otp/verify', authLimiter, validate(emailOtpVerifySchem
 router.post('/login/otp/request', authLimiter, validate(phoneOtpRequestSchema), asyncHandler(async (req, res) => {
   const { phone } = req.body;
   const user = await User.findOne({ phone });
+  if (env.nodeEnv === 'production' && !env.demoOtpEcho && (!user || user.status !== 'active')) {
+    return res.json({ success: true, data: { delivery: 'if-registered', expiresInMinutes: 5 } });
+  }
   if (!user) throw new ApiError(404, 'The entered phone number does not exist');
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
   assertPortalRole(req.body.portal, user.role);
@@ -235,6 +238,9 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
 router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), asyncHandler(async (req, res) => {
   const email = req.body.email.toLowerCase();
   const user = await User.findOne({ email });
+  if (env.nodeEnv === 'production' && !env.demoOtpEcho && (!user || user.status !== 'active')) {
+    return res.json({ success: true, data: { delivery: 'if-registered', expiresInMinutes: 5 } });
+  }
   if (!user) throw new ApiError(404, 'The entered email does not exist');
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
   if (env.nodeEnv === 'production' && !emailEnabled() && !env.demoOtpEcho) {
