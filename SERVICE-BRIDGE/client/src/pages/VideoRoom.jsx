@@ -38,18 +38,27 @@ export default function VideoRoom({ sessionId, onEndCall }) {
     let stopped = false;
     let chain = Promise.resolve();
     const remoteTracks = new Map();
+    const pendingCandidates = [];
 
     async function handle(d) {
       if (!pc) return;
       if (d.sdp) {
         await pc.setRemoteDescription(d.sdp);
+        while (pendingCandidates.length > 0) {
+          const c = pendingCandidates.shift();
+          await pc.addIceCandidate(c).catch(() => {});
+        }
         if (d.sdp.type === 'offer') {
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           socket.emit('vv:signal', { sdp: pc.localDescription });
         }
       } else if (d.candidate) {
-        await pc.addIceCandidate(d.candidate);
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(d.candidate);
+        } else {
+          pendingCandidates.push(d.candidate);
+        }
       }
     }
     const onSignal = (d) => { chain = chain.then(() => handle(d)).catch(() => {}); };
@@ -94,9 +103,10 @@ export default function VideoRoom({ sessionId, onEndCall }) {
         }
         const el = remoteRef.current;
         if (el) {
-          // Bind a fresh MediaStream (or e.streams[0]) so newly arrived audio tracks play reliably
           const nextStream = e.streams?.[0] || new MediaStream(Array.from(remoteTracks.values()));
-          el.srcObject = nextStream;
+          if (el.srcObject !== nextStream) {
+            el.srcObject = nextStream;
+          }
           el.muted = false;
           el.volume = 1.0;
           el.play()
@@ -104,8 +114,9 @@ export default function VideoRoom({ sessionId, onEndCall }) {
               setAudioBlocked(false);
               setSpeakerOn(true);
             })
-            .catch(() => {
-              // If browser blocks unmuted autoplay, play muted video and prompt speaker tap
+            .catch((err) => {
+              if (err?.name === 'AbortError') return;
+              // Only mute if browser autoplay policy explicitly blocked unmuted playback
               el.muted = true;
               el.play().catch(() => {});
               setAudioBlocked(true);
