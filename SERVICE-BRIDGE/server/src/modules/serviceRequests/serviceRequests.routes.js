@@ -10,6 +10,15 @@ import { ServiceCategory } from '../categories/category.model.js';
 import { Professional } from '../professionals/professional.model.js';
 import { Quotation } from '../quotations/quotation.model.js';
 
+const SERVICE_CITIES = [
+  { name: 'Shivamogga', lat: 13.9299, lng: 75.5681 },
+  { name: 'Davangere', lat: 14.4644, lng: 75.9218 },
+  { name: 'Hubli', lat: 15.3647, lng: 75.1240 },
+  { name: 'Bengaluru', lat: 12.9716, lng: 77.5946 },
+];
+const SERVICE_CITY_RADIUS_KM = 30;
+const isInsideServiceCity = (lat, lng) => SERVICE_CITIES.some((c) => haversineKm([lng, lat], [c.lng, c.lat]) <= SERVICE_CITY_RADIUS_KM);
+
 const today = () => new Date().toISOString().slice(0, 10);
 const createSchema = z.object({
   category: z.string().trim().min(1),
@@ -30,6 +39,9 @@ router.use(protect);
 router.post('/', authorize('customer'), validate(createSchema), asyncHandler(async (req, res) => {
   const { lat, lng, ...rest } = req.body;
   if (!(await ServiceCategory.exists({ slug: rest.category, isActive: true }))) throw new ApiError(400, 'Invalid category');
+  if (!isInsideServiceCity(lat, lng)) {
+    throw new ApiError(400, 'ServiceBridge is not yet available in your area. Currently, we only operate in Shivamogga, Davangere, Hubli, and Bengaluru.');
+  }
   const item = await ServiceRequest.create({ ...rest, customerId: req.user._id, location: { type: 'Point', coordinates: [lng, lat] } });
   res.status(201).json({ success: true, data: { item } });
 }));

@@ -6,6 +6,28 @@ import { CITIES } from '../cities.js';
 import { compressImage } from '../utils/compressImage.js';
 import '../phase2.css';
 
+const SERVICE_CITY_RADIUS_KM = 30;
+const OUT_OF_AREA_MSG = 'ServiceBridge is not yet implemented in this city. Currently, we only serve Shivamogga, Davangere, Hubli, and Bengaluru.';
+
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+function findNearestServiceCity(lat, lng) {
+  let match = null;
+  let bestDist = Infinity;
+  for (const [name, coords] of Object.entries(CITIES)) {
+    const d = distanceKm(lat, lng, coords.lat, coords.lng);
+    if (d <= SERVICE_CITY_RADIUS_KM && d < bestDist) {
+      bestDist = d;
+      match = name;
+    }
+  }
+  return match;
+}
+
 export default function NewRequest() {
   const nav = useNavigate();
   const { t, tCat } = useLang();
@@ -20,6 +42,7 @@ export default function NewRequest() {
   const [cats, setCats] = useState([]);
   const [city, setCity] = useState('Shivamogga');
   const [gps, setGps] = useState(null);
+  const [outOfArea, setOutOfArea] = useState(false);
   const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '', photoData: '' });
   const [error, setError] = useState('');
   const [locBusy, setLocBusy] = useState(false);
@@ -115,6 +138,14 @@ export default function NewRequest() {
         const lat = p.coords.latitude;
         const lng = p.coords.longitude;
         setGps({ lat, lng });
+        const matchedCity = findNearestServiceCity(lat, lng);
+        if (matchedCity) {
+          setCity(matchedCity);
+          setOutOfArea(false);
+        } else {
+          setOutOfArea(true);
+          setError(OUT_OF_AREA_MSG);
+        }
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
           if (res.ok) {
@@ -138,6 +169,10 @@ export default function NewRequest() {
 
   async function submit(e) {
     e.preventDefault(); setError('');
+    if (gps && outOfArea) {
+      setError(OUT_OF_AREA_MSG);
+      return;
+    }
     const pos = gps || CITIES[city];
     try { await api.post('/service-requests', { ...f, ...pos }); nav('/customer/requests'); }
     catch (err) { setError(errorText(err)); }
@@ -160,7 +195,7 @@ export default function NewRequest() {
         <label>{t('servicesHeading')}<select value={f.category} onChange={set('category')} required><option value="">Choose…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{tCat(c.slug, c.name)}</option>)}</select></label>
         <label>{t('describeProblem')}<input value={f.description} onChange={set('description')} required /></label>
         <label>{t('address')}<input value={f.address} onChange={set('address')} required /></label>
-        <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); setOutOfArea(false); setError(''); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
         <button type="button" className="btn ghost" disabled={locBusy} onClick={useGps}>{locBusy ? t('searching') : t('useMyLocation')}</button>
         <label>{t('preferredDate')}<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
         <label>{t('preferredTime')}<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
