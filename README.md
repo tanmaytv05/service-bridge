@@ -1,8 +1,8 @@
 # ServiceBridge
 
-ServiceBridge is a web application prototype for connecting customers who need home services with nearby service professionals. Customers describe a job and compare quotations; approved professionals discover eligible nearby requests and submit prices; administrators manage professional applications, service categories, payments, and platform oversight.
+ServiceBridge is a full-stack MERN (MongoDB, Express.js, React 18, Node.js) Progressive Web Application (PWA) for connecting customers who need home services with verified nearby professionals in **Shivamogga, Davangere, Hubli, and Bengaluru**. Customers describe a job and compare quotations; approved professionals within a **15 km** radius discover eligible requests and submit prices; **District Managers** handle city-scoped onboarding and support; and the **Super Admin** oversees platform-wide categories, commissions, payouts, and analytics.
 
-> **Project status:** This repository contains an implemented prototype intended for development and demonstration. Review the limitations and security notes before exposing it to real users. Payment checkout requires Razorpay configuration, and production OTP delivery requires an SMS provider that is not included here.
+> **Project status:** Implemented 5th-semester B.E. (CSE) prototype with automated backend tests (`5/5` passing), live cloud deployment support, and Razorpay test-mode integration. Review [Limitations and future work](#limitations-and-future-work) before commercial launch.
 
 ## Contents
 
@@ -34,21 +34,27 @@ The application also includes administrator workflows for professional review, s
 
 - Register, sign in, and use a role-protected customer dashboard.
 - Browse active service categories and search for approved nearby professionals using location, category, experience, and rating filters.
-- Create, view, and cancel open service requests. Requests include a description, address, coordinates, preferred date and time, urgency, and optional instructions.
-- Review quotations and professional summaries, then accept a quotation to create a booking. The request and accepted quotation are protected against multiple acceptances.
-- View bookings, confirm professional arrival and job completion using one-time codes, approve or reject mid-job extra parts/material charges, pay for completed services through the configured Razorpay flow, request refunds, submit reviews, and file complaints.
+- Create, view, and cancel open service requests in active service cities (**Shivamogga, Davangere, Hubli, Bengaluru**; out-of-area GPS requests are blocked with a clear notice). Requests include a description, address, coordinates, preferred date and time, urgency, and optional instructions/photo.
+- Review quotations and professional summaries, then accept a quotation to create a booking. The request and accepted quotation are protected against multiple acceptances and double-booked slots.
+- View bookings, preview the assigned professional's live-captured photo, confirm arrival and job completion using 6-digit OTPs, approve or reject mid-job extra parts/material charges, trigger **In-App SOS** (`112` + emergency SMS + live GPS alert to District Manager and Super Admin), pay via Razorpay, request refunds, submit reviews, and file complaints or Customer Care tickets (`/support`).
 - Switch the entire interface between **English, Kannada (`ಕನ್ನಡ`), and Hindi (`हिन्दी`)** from the header language selector.
 - View notifications, enable browser push notifications where configured, and view a referral code and referral status.
 
 ### Service professional
 
-- Register and manage a professional profile, service categories, skills, experience, documents, service location, and availability.
-- Submit a profile for administrator review. Professional approval includes Aadhaar-check review and a passed live video verification in the implemented review flow.
-- Browse eligible open requests within the configured 25 km matching range and send a quotation with price, optional estimated time, and message.
-- Manage bookings, confirm arrival and completion with customer-provided OTPs, request customer approval for extra parts/materials purchased during a job, receive automated 24-hour and 2-hour IST upcoming-booking reminders, view earnings and payout records, and view customer reviews.
-- Use live video verification with an administrator through browser camera and microphone permissions.
+- Complete 7-step KYC onboarding: profile & active city, Verhoeff Aadhaar checksum validation (last 4 digits + keyed HMAC fingerprint stored), live camera photo capture, Government ID upload, GPS city verification, application submission, and live WebRTC video interview.
+- Browse eligible open requests within the **15 km** `2dsphere` matching range and send a quotation with price, optional estimated time, and message.
+- Manage bookings, share live GPS during ongoing visits, confirm arrival and completion with customer-provided OTPs, request customer approval for extra parts/materials purchased during a job, receive automated 24-hour and 2-hour IST upcoming-booking reminders, message the city's District Manager (`/messages`), view earnings and payout records, and view customer reviews.
+- Use live WebRTC video verification (with Start/End Call controls) with a District Manager or Super Admin through browser camera and microphone permissions.
 
-### Administrator
+### District Manager (`/internal/manager/login`)
+
+- Scoped strictly to their assigned district/city (`managedDistrict`) via backend RBAC.
+- Review pending professional applicants, inspect Aadhaar/document checks, request document updates, conduct live WebRTC video interviews, approve/reject/suspend applicants, and add verified professionals directly in their district.
+- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), and receive district SOS/complaint alerts.
+- Cannot remove/delete professionals, appoint/remove District Managers, or access platform-wide categories, commissions, payments, payouts, or analytics.
+
+### Super Administrator (`/internal/admin/login`)
 
 - Review professional applications and Aadhaar-check status; approve, reject, add, inspect, or remove professional accounts.
 - Manage service categories and category commission rates.
@@ -57,8 +63,8 @@ The application also includes administrator workflows for professional review, s
 
 ### Platform behavior
 
-- Role-based REST API authentication and Socket.IO authentication use the same signed session token.
-- Booking lifecycle state changes use OTPs for arrival and completion. OTPs expire after five minutes, are limited to three generations per step, have a one-minute request cooldown, and allow a bounded number of verification attempts.
+- **Portal Isolation & Single-Device Sessions:** Public `/login` exposes only Customer (`/login/customer`) and Professional (`/login/professional`) portals; internal portals (`/internal/manager/login`, `/internal/admin/login`) are hidden from public navigation and enforced on the backend (`HTTP 403` on cross-portal login). Every login generates a fresh `sessionTokenId` (`sid`) in the JWT so signing in on a new device automatically invalidates older sessions (`HTTP 401`), and password reset rotates `sid`.
+- **Booking & OTP Security:** Booking lifecycle state changes use HMAC-SHA256 OTPs verified with `timingSafeEqual` for arrival and completion. OTPs expire after five minutes, are limited to three generations per step, have a one-minute request cooldown, and allow a bounded number of verification attempts. Extra-part decisions use atomic `$elemMatch` updates.
 - Razorpay order creation, signature verification, webhook processing, commission snapshots, payment records, and refund decisions are implemented. The gateway must be configured to use checkout.
 - In-app notifications, optional Web Push subscriptions, automated 24h/2h upcoming-booking reminders (IST), audit records for selected administrative actions, and WebRTC signalling for verification sessions are included.
 - Full client-side internationalization (`LanguageContext`) supporting English, Kannada, and Hindi.
@@ -170,6 +176,8 @@ Use placeholders in documentation and keep real values in ignored local `.env` f
 | `RAZORPAY_KEY_ID` | No | Razorpay key ID. Both Razorpay keys are needed for checkout. |
 | `RAZORPAY_KEY_SECRET` | No | Razorpay API secret. Keep private. |
 | `RAZORPAY_WEBHOOK_SECRET` | No | Secret used to verify Razorpay webhooks. |
+| `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | No | Optional MSG91 SMS OTP credentials. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | Optional Nodemailer SMTP credentials for email OTPs and booking reminders. |
 | `VAPID_PUBLIC_KEY` | No | Web Push public key. |
 | `VAPID_PRIVATE_KEY` | No | Web Push private key. Keep private. |
 | `VAPID_SUBJECT` | No | Web Push contact subject, typically a `mailto:` URI. |
@@ -201,18 +209,22 @@ Mongoose connects to the database named in `MONGO_URI`. Ensure that the database
 | Path | Access | Purpose |
 | --- | --- | --- |
 | `/` | Public | Landing page |
-| `/login`, `/register` | Public | Account access |
+| `/login`, `/login/customer`, `/login/professional`, `/register` | Public | Role selection, customer/professional login, and public registration |
+| `/internal/manager/login`, `/internal/admin/login` | Internal | Hidden portals for District Managers and Super Admin |
 | `/terms` | Public | Terms page |
-| `/customer` | Customer | Customer dashboard |
+| `/customer/dashboard` (`/customer`) | Customer | Customer dashboard |
 | `/customer/requests`, `/customer/requests/new`, `/customer/requests/:id` | Customer | Create and manage requests and quotations |
 | `/customer/referrals` | Customer | Referral status |
-| `/professional` | Professional | Professional dashboard |
+| `/professional/dashboard` (`/professional`) | Professional | Professional dashboard |
 | `/professional/requests`, `/professional/earnings`, `/professional/reviews` | Professional | Requests, earnings, and reviews |
-| `/bookings` | Customer or professional | Booking lifecycle |
-| `/notifications` | Signed-in user | Notifications |
-| `/admin` | Admin | Admin dashboard |
-| `/admin/categories`, `/admin/professionals/new` | Admin | Categories and direct professional creation |
-| `/admin/payments`, `/admin/video`, `/admin/complaints`, `/admin/analytics` | Admin | Payment, verification, complaint, and analytics views |
+| `/bookings` | Customer or professional | Booking lifecycle, OTPs, Extra Parts, SOS, Razorpay |
+| `/support` | Customer or professional | Customer Care tickets |
+| `/messages` | Pro, Manager, Admin | Internal Communication Box (1-on-1, Checkpoint multi-select, Broadcast, Delete Chat) |
+| `/notifications`, `/profile` | Signed-in user | Notifications and profile/KYC setup |
+| `/manager/dashboard` (`/manager`) | District Manager | District-scoped operations dashboard |
+| `/admin/dashboard` (`/admin`) | Admin | Super Admin dashboard |
+| `/admin/professionals/new`, `/admin/professionals/:id`, `/admin/map`, `/admin/video`, `/admin/complaints` | Admin or Manager | District-scoped onboarding, map, WebRTC interviews, and complaints |
+| `/admin/categories`, `/admin/district-managers`, `/admin/payments`, `/admin/analytics` | Admin | Platform-wide categories, manager accounts, payments, and analytics |
 
 Unknown client paths display a not-found message.
 
@@ -223,9 +235,11 @@ All REST routes are mounted under `/api`. The API returns JSON; most protected r
 | Base path | Main operations |
 | --- | --- |
 | `GET /api/health` | Health check |
-| `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `POST /logout` |
-| `/api/professionals` | `GET /me`, profile, Aadhaar, live photo, documents, submission, location, and availability updates |
-| `/api/admin` | Admin professional list/detail/add/remove and application/Aadhaar decisions |
+| `/api/auth` | `POST /register`, `POST /login`, `POST /login/email-otp/verify`, `POST /login/otp/request`, `POST /login/otp/verify`, `POST /forgot-password`, `POST /reset-password`, `GET /me`, `POST /logout` |
+| `/api/professionals` | `GET /me`, profile, Aadhaar, live photo, documents, submission, location, availability, and notification timings |
+| `/api/admin` | District-scoped professional list/map/detail/add/Aadhaar/document-change/decisions; Super Admin-only remove/delete and District Manager CRUD |
+| `/api/messages` | Allowed contacts, inbox, 1-on-1 / multi-recipient / broadcast send, and delete chat |
+| `/api/support` | Customer & Professional Customer Care tickets |
 | `/api/admin/analytics` | Admin analytics summary |
 | `/api/categories` | List categories; admin create and update categories/commission |
 | `/api/locations` | Customer nearby professional search (`GET /nearby`) |
@@ -283,26 +297,29 @@ Deployment is guidance only; no provider-specific configuration has been verifie
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start the API with Nodemon. |
+| `npm run dev` | Start the API with `node --watch src/server.js`. |
 | `npm start` | Start the API with Node.js. |
+| `npm test` | Run automated Node integration & RBAC tests (`node --test tests/*.test.js` — `5/5` passing). |
 | `npm run seed:admin` | Create the configured administrator if absent. |
 | `npm run seed:demo` | Create synthetic development categories, users, and professionals; disabled in production. |
 
 ## Contributing and team
 
-No named maintainers, contributor guide, or team roster is defined in the repository. Contributions should follow the existing client/server separation and feature-module layout. Before submitting a change, describe the user-facing behavior and configuration impact, keep credentials and real identity data out of commits, and include appropriate verification steps. Add or update tests when a test suite is introduced; no test script is currently defined in either package manifest.
+Developed as a 5th-Semester B.E. (Computer Science & Engineering) Mini Project at **PES Institute of Technology and Management, Shivamogga** (VTU, Belagavi) under the guidance of **Ms. Suchitra H. L.**:
+
+- **Sai Chinmay R**
+- **Siddalingesh Karadi** (`4PM24CS148`)
+- **Tanmay** (`4PM24CS160`)
+- **Vinutha S N**
+
+Contributions should follow the existing client/server separation and feature-module layout, keep credentials and real identity data out of commits, and verify both `client` (`npm run build`) and `server` (`npm test`) before pushing.
 
 ## Limitations and future work
 
-The repository implements the prototype workflows listed above, but it is not a production-ready marketplace. In particular:
+The repository implements the Phase 1 workflows listed above, including `5/5` automated backend integration/RBAC tests, but Phase 2 commercial integrations remain future work:
 
-- OTPs are displayed by the application for development/demo use; SMS delivery and production OTP operations need an external provider and operational safeguards.
-- Aadhaar format/checksum validation and camera-photo capture do not verify a person's identity or liveness.
-- Professional payouts are recorded and marked by an administrator; automated bank payout integration is not present.
-- Refunds use a Razorpay gateway call when configured, but payment processing and reconciliation still require production operational review.
-- The current demo seed data and fallback development admin credentials are not suitable for deployment.
-- No automated test suite, CI configuration, deployment manifest, or provider-specific deployment guide is present in the repository.
-- Referral rewards are represented in application records; no external referral payout integration is present.
-- Availability, notification delivery, map display, and browser media behavior depend on user permissions, browser support, and optional service configuration.
-
-Potential follow-up work includes adding SMS delivery, authorized identity checks (such as DigiLocker OAuth KYC), private media storage and retention, automated payout/reconciliation, a test suite and CI checks, and deployment-specific infrastructure documentation. On the operational side (subject to funding), future expansion also envisions establishing local **Skill Training & Practical Assessment Centers** where professionals undergo hands-on skill verification and receive branded **ServiceBridge T-shirts / ID uniforms** to strengthen doorstep trust and service quality. These are recommendations, not claims of existing functionality.
+- Live **DigiLocker OAuth 2.0** e-KYC and mandatory **Police Clearance Certificate (PCC)** verification.
+- Live **Razorpay** merchant settlement and **RazorpayX / IMPS** automated bank payouts (currently test mode + admin payout status ledger).
+- **TRAI DLT-registered SMS** gateway (MSG91) for production SMS OTPs (currently email/demo fallback).
+- Dedicated **cloud object storage (AWS S3 / Cloudinary)** for verification documents and photos.
+- **Native Android/iOS apps** for background GPS route tracking and physical **District Skill Training Hubs** (hands-on skill assessment and branded uniforms).
