@@ -4,7 +4,6 @@ import { api, errorText } from '../api.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { CITIES } from '../cities.js';
 import MapView from './MapView.jsx';
-import ReviewList from './ReviewList.jsx';
 import '../phase2.css';
 
 export default function CustomerHome() {
@@ -73,17 +72,6 @@ export default function CustomerHome() {
       {items && <MapView center={center} items={items} />}
       <h2>{items === null ? t('searching') : t('prosFound').replace('{n}', items.length)}</h2>
       {items?.length === 0 && !msg && <p>{t('noProsFound')}</p>}
-      <div className="grid">
-        {items?.map((i) => (
-          <div className="card" key={i.id}>
-            <strong>{i.name}</strong> <span className="badge">{t('verified')}</span>
-            <span>{i.categories.map((c) => tCat(c, c)).join(', ')}</span>
-            <span>{i.ratingCount ? `★ ${i.ratingAvg} (${t('reviewsCount').replace('{n}', i.ratingCount)})` : t('newNoReviews')}</span>
-            <span>{t('yearsExp').replace('{n}', i.experienceYears)} · {t('kmAway').replace('{n}', i.distanceKm)} · {i.availability === 'available' ? t('availAvailable') : i.availability === 'busy' ? t('availBusy') : t('availOffline')}</span>
-            <ReviewList professionalId={i.id} />
-          </div>
-        ))}
-      </div>
     </main>
   );
 }
