@@ -110,6 +110,7 @@ export default function VideoRoom({ sessionId, onEndCall }) {
 
     return () => {
       stopped = true;
+      socket.emit('vv:leave');
       socket.off('vv:signal', onSignal);
       socket.off('vv:ready', onReady);
       socket.off('vv:left', onLeft);

@@ -39,20 +39,49 @@ export function initSockets(httpServer) {
       try {
         const s = await VideoVerification.findById(sessionId);
         if (!s || s.status !== 'LIVE') throw new Error('The session is not live');
-        let ok = ['admin', 'district_manager'].includes(user.role) && String(s.adminId) === String(user._id);
+        let ok = user.role === 'admin';
+        if (!ok && user.role === 'district_manager') {
+          const pro = await Professional.findById(s.professionalId).select('city');
+          ok = Boolean(
+            user.managedDistrict &&
+            pro?.city &&
+            String(pro.city).trim().toLowerCase() === String(user.managedDistrict).trim().toLowerCase()
+          );
+        }
         if (!ok && user.role === 'professional') {
           const pro = await Professional.findOne({ userId: user._id });
           ok = !!pro && String(pro._id) === String(s.professionalId);
         }
         if (!ok) throw new Error('You cannot join this session');
         const room = `vv:${s._id}`;
-        const peers = await io.in(room).fetchSockets();
-        if (peers.length >= 2) throw new Error('The room is full');
+        if (socket.data.room && socket.data.room !== room) {
+          socket.leave(socket.data.room);
+          socket.to(socket.data.room).emit('vv:left');
+        }
+        let peers = await io.in(room).fetchSockets();
+        for (const p of peers) {
+          if (p.id !== socket.id && String(p.data.user?._id) === String(user._id)) {
+            p.leave(room);
+            p.data.room = null;
+          }
+        }
+        peers = await io.in(room).fetchSockets();
+        if (peers.length >= 2 && !peers.some((p) => p.id === socket.id)) throw new Error('The room is full');
         socket.join(room);
         socket.data.room = room;
-        if (peers.length === 1) peers[0].emit('vv:ready'); // the one already waiting sends the offer
+        if (peers.some((p) => p.id !== socket.id)) {
+          peers.filter((p) => p.id !== socket.id).forEach((p) => p.emit('vv:ready'));
+        }
         ack?.({ ok: true });
       } catch (e) { ack?.({ ok: false, message: e.message }); }
+    });
+    socket.on('vv:leave', () => {
+      if (socket.data.room) {
+        const room = socket.data.room;
+        socket.data.room = null;
+        socket.leave(room);
+        socket.to(room).emit('vv:left');
+      }
     });
     socket.on('vv:signal', (data) => { if (socket.data.room) socket.to(socket.data.room).emit('vv:signal', data); });
     socket.on('disconnect', () => { if (socket.data.room) socket.to(socket.data.room).emit('vv:left'); });
