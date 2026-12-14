@@ -5,15 +5,31 @@ import { useLang } from '../i18n/LanguageContext.jsx';
 // STUN only. Strict networks may also need a TURN server for symmetric NATs.
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
+const iconBtnStyle = (bg, fg, border) => ({
+  width: 48,
+  height: 48,
+  minWidth: 48,
+  minHeight: 48,
+  padding: 0,
+  borderRadius: '999px',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  background: bg,
+  color: fg,
+  border: `1px solid ${border}`,
+  cursor: 'pointer',
+});
+
 export default function VideoRoom({ sessionId, onEndCall }) {
   const { t } = useLang();
   const localRef = useRef(null);
   const remoteRef = useRef(null);
-  const remoteAudioRef = useRef(null);
   const streamRef = useRef(null);
   const [status, setStatus] = useState('Starting camera & mic…');
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  const [speakerOn, setSpeakerOn] = useState(true);
   const [audioBlocked, setAudioBlocked] = useState(false);
 
   useEffect(() => {
@@ -21,15 +37,7 @@ export default function VideoRoom({ sessionId, onEndCall }) {
     let stream;
     let stopped = false;
     let chain = Promise.resolve();
-    const remoteStream = new MediaStream();
-    const remoteAudioStream = new MediaStream();
-
-    if (remoteRef.current) remoteRef.current.srcObject = remoteStream;
-    if (remoteAudioRef.current) {
-      remoteAudioRef.current.srcObject = remoteAudioStream;
-      remoteAudioRef.current.muted = false;
-      remoteAudioRef.current.volume = 1.0;
-    }
+    const remoteTracks = new Map();
 
     async function handle(d) {
       if (!pc) return;
@@ -77,23 +85,32 @@ export default function VideoRoom({ sessionId, onEndCall }) {
 
       pc.ontrack = (e) => {
         if (e.track) {
-          if (!remoteStream.getTracks().some((tr) => tr.id === e.track.id)) {
-            remoteStream.addTrack(e.track);
-          }
-          if (e.track.kind === 'audio' && !remoteAudioStream.getTracks().some((tr) => tr.id === e.track.id)) {
-            remoteAudioStream.addTrack(e.track);
-          }
+          remoteTracks.set(e.track.id, e.track);
+          e.track.onunmute = () => {
+            if (remoteRef.current && remoteRef.current.paused) {
+              remoteRef.current.play().catch(() => {});
+            }
+          };
         }
-        if (remoteRef.current) {
-          if (remoteRef.current.srcObject !== remoteStream) remoteRef.current.srcObject = remoteStream;
-          remoteRef.current.muted = true; // audio plays through dedicated remoteAudioRef to avoid autoplay/track-reset mute
-          remoteRef.current.play().catch(() => {});
-        }
-        if (remoteAudioRef.current) {
-          if (remoteAudioRef.current.srcObject !== remoteAudioStream) remoteAudioRef.current.srcObject = remoteAudioStream;
-          remoteAudioRef.current.muted = false;
-          remoteAudioRef.current.volume = 1.0;
-          remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
+        const el = remoteRef.current;
+        if (el) {
+          // Bind a fresh MediaStream (or e.streams[0]) so newly arrived audio tracks play reliably
+          const nextStream = e.streams?.[0] || new MediaStream(Array.from(remoteTracks.values()));
+          el.srcObject = nextStream;
+          el.muted = false;
+          el.volume = 1.0;
+          el.play()
+            .then(() => {
+              setAudioBlocked(false);
+              setSpeakerOn(true);
+            })
+            .catch(() => {
+              // If browser blocks unmuted autoplay, play muted video and prompt speaker tap
+              el.muted = true;
+              el.play().catch(() => {});
+              setAudioBlocked(true);
+              setSpeakerOn(false);
+            });
         }
         setStatus('Connected');
       };
@@ -132,44 +149,101 @@ export default function VideoRoom({ sessionId, onEndCall }) {
     setCamOn(next);
   };
 
-  const enableSpeaker = () => {
-    const el = remoteAudioRef.current || remoteRef.current;
+  const toggleSpeaker = () => {
+    const el = remoteRef.current;
     if (!el) return;
-    el.muted = false;
-    el.volume = 1.0;
-    el.play().then(() => setAudioBlocked(false)).catch(() => {});
+    const next = audioBlocked ? true : !speakerOn;
+    el.muted = !next;
+    el.volume = next ? 1.0 : 0;
+    if (next) {
+      el.play().then(() => { setAudioBlocked(false); setSpeakerOn(true); }).catch(() => {});
+    } else {
+      setSpeakerOn(false);
+    }
   };
 
   return (
-    <div className="card" style={{ display: 'grid', gap: 10 }}>
+    <div className="card" style={{ display: 'grid', gap: 12 }}>
       <strong>{status}</strong>
-      <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: 'none' }} />
       <div className="grid">
-        <video ref={remoteRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 160 }} />
-        <video ref={localRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 160 }} />
+        <video ref={remoteRef} autoPlay playsInline style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180 }} />
+        <video ref={localRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180 }} />
       </div>
-      <div className="row" style={{ gap: 8 }}>
-        <button type="button" className={micOn ? 'btn ghost' : 'btn'} onClick={toggleMic}>
-          {micOn ? t('muteMic') : t('unmuteMic')}
+      <div className="row" style={{ gap: 12, justifyContent: 'center', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={toggleMic}
+          title={micOn ? t('muteMic') : t('unmuteMic')}
+          aria-label={micOn ? t('muteMic') : t('unmuteMic')}
+          style={iconBtnStyle(micOn ? '#FFFFFF' : '#FEE4E2', micOn ? '#112A22' : '#B42318', micOn ? '#DCE5E1' : '#F5C2C0')}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+            {!micOn && <line x1="2" y1="2" x2="22" y2="22" />}
+          </svg>
         </button>
-        <button type="button" className={camOn ? 'btn ghost' : 'btn'} onClick={toggleCam}>
-          {camOn ? t('cameraOff') : t('cameraOn')}
+
+        <button
+          type="button"
+          onClick={toggleCam}
+          title={camOn ? t('cameraOff') : t('cameraOn')}
+          aria-label={camOn ? t('cameraOff') : t('cameraOn')}
+          style={iconBtnStyle(camOn ? '#FFFFFF' : '#FEE4E2', camOn ? '#112A22' : '#B42318', camOn ? '#DCE5E1' : '#F5C2C0')}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m22 8-6 4 6 4V8Z" />
+            <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
+            {!camOn && <line x1="2" y1="2" x2="22" y2="22" />}
+          </svg>
         </button>
-        <button type="button" className={audioBlocked ? 'btn' : 'btn ghost'} onClick={enableSpeaker}>
-          {audioBlocked ? t('enableAudio') : 'Speaker On'}
+
+        <button
+          type="button"
+          onClick={toggleSpeaker}
+          title={audioBlocked ? t('enableAudio') : speakerOn ? 'Speaker On' : 'Speaker Muted'}
+          aria-label={audioBlocked ? t('enableAudio') : speakerOn ? 'Speaker On' : 'Speaker Muted'}
+          style={iconBtnStyle(
+            audioBlocked ? '#F59E0B' : speakerOn ? '#E6F4EE' : '#FEE4E2',
+            audioBlocked ? '#112A22' : speakerOn ? '#165B43' : '#B42318',
+            audioBlocked ? '#D97706' : speakerOn ? '#165B43' : '#F5C2C0'
+          )}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            {speakerOn && !audioBlocked ? (
+              <>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </>
+            ) : (
+              <>
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+              </>
+            )}
+          </svg>
         </button>
+
         {onEndCall && (
           <button
             type="button"
-            className="btn"
-            style={{ background: '#b42318', borderColor: '#b42318' }}
             onClick={onEndCall}
+            title="End Call"
+            aria-label="End Call"
+            style={iconBtnStyle('#B42318', '#FFFFFF', '#B42318')}
           >
-            End Call
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
+              <line x1="22" y1="2" x2="2" y2="22" />
+            </svg>
           </button>
         )}
       </div>
-      <small>This interview is not recorded. Ensure your microphone and speaker volume are turned up.</small>
+      <small style={{ textAlign: 'center', color: 'var(--mut)' }}>
+        {audioBlocked ? 'Tap the highlighted speaker icon to unmute audio.' : 'This interview is not recorded. Ensure your microphone and speaker volume are turned up.'}
+      </small>
     </div>
   );
 }
