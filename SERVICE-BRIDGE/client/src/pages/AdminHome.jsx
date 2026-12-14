@@ -12,12 +12,16 @@ export default function AdminHome() {
   const { user } = useAuth();
   const { t } = useLang();
   const isSuperAdmin = user?.role === 'admin';
+  const [viewTab, setViewTab] = useState('professionals');
   const [status, setStatus] = useState('under_review');
   const [items, setItems] = useState([]);
+  const [customers, setCustomers] = useState([]);
   const [msg, setMsg] = useState('');
 
   const loadList = () => api.get('/admin/professionals', { params: { status } }).then((r) => setItems(r.data.data.items)).catch((e) => setMsg(errorText(e)));
+  const loadCustomers = () => api.get('/admin/customers').then((r) => setCustomers(r.data.data.items || [])).catch((e) => setMsg(errorText(e)));
   useEffect(() => { loadList(); }, [status]);
+  useEffect(() => { loadCustomers(); }, []);
 
   const ADMIN_SECTIONS = isSuperAdmin
     ? [
@@ -57,49 +61,102 @@ export default function AdminHome() {
         ))}
       </div>
 
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>{t('appsDirectory')}</h2>
-        <span className="pill">{items.length} {status.replace('_', ' ')}</span>
-      </div>
       <div className="row" style={{ gap: 8, marginBottom: 16 }}>
-        {STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={status === s ? 'btn' : 'btn ghost'}
-            onClick={() => setStatus(s)}
-            style={{ textTransform: 'capitalize' }}
-          >
-            {s.replace('_', ' ')}
-          </button>
-        ))}
+        <button
+          type="button"
+          className={viewTab === 'professionals' ? 'btn' : 'btn ghost'}
+          onClick={() => setViewTab('professionals')}
+        >
+          Professionals
+        </button>
+        <button
+          type="button"
+          className={viewTab === 'customers' ? 'btn' : 'btn ghost'}
+          onClick={() => setViewTab('customers')}
+        >
+          Customers ({customers.length})
+        </button>
       </div>
 
-      {msg && <p className="error" role="alert">{msg}</p>}
-      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-        {items.length === 0 && (
-          <div className="card">
-            <p style={{ margin: 0, color: 'var(--mut)' }}>{t('noProsWithStatus')}</p>
+      {viewTab === 'professionals' ? (
+        <>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h2 style={{ margin: 0 }}>{t('appsDirectory')}</h2>
+            <span className="pill">{items.length} {status.replace('_', ' ')}</span>
           </div>
-        )}
-        {items.map((i) => (
-          <button
-            key={i._id}
-            type="button"
-            className="item"
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left' }}
-            onClick={() => navigate(`/admin/professionals/${i._id}`)}
-          >
-            <span>
-              <strong>{i.userId?.name || 'Unnamed account'}</strong>
-              {i.addedByAdmin && <small> · Added by admin</small>}
-              <br />
-              <small>{i.categories.join(', ')} · {i.city}</small>
-            </span>
-            <span style={{ color: 'var(--g)', fontWeight: 700 }}>Verify →</span>
-          </button>
-        ))}
-      </div>
+          <div className="row" style={{ gap: 8, marginBottom: 16 }}>
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={status === s ? 'btn' : 'btn ghost'}
+                onClick={() => setStatus(s)}
+                style={{ textTransform: 'capitalize' }}
+              >
+                {s.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+
+          {msg && <p className="error" role="alert">{msg}</p>}
+          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+            {items.length === 0 && (
+              <div className="card">
+                <p style={{ margin: 0, color: 'var(--mut)' }}>{t('noProsWithStatus')}</p>
+              </div>
+            )}
+            {items.map((i) => (
+              <button
+                key={i._id}
+                type="button"
+                className="item"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left' }}
+                onClick={() => navigate(`/admin/professionals/${i._id}`)}
+              >
+                <span>
+                  <strong>{i.userId?.name || 'Unnamed account'}</strong>
+                  {i.addedByAdmin && <small> · Added by admin</small>}
+                  <br />
+                  <small>{i.categories.join(', ')} · {i.city}</small>
+                </span>
+                <span style={{ color: 'var(--g)', fontWeight: 700 }}>Verify →</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h2 style={{ margin: 0 }}>
+              {isSuperAdmin ? 'Customers Directory' : `Customers in ${user?.managedDistrict || 'Your City'}`}
+            </h2>
+            <span className="pill">{customers.length} customers</span>
+          </div>
+          {msg && <p className="error" role="alert">{msg}</p>}
+          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+            {customers.length === 0 && (
+              <div className="card">
+                <p style={{ margin: 0, color: 'var(--mut)' }}>No customers found in this area yet.</p>
+              </div>
+            )}
+            {customers.map((c) => (
+              <div
+                key={c._id}
+                className="item"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}
+              >
+                <div>
+                  <strong>{c.name || 'Unnamed customer'}</strong>
+                  <small style={{ display: 'block', color: 'var(--mut)' }}>
+                    {c.city || '—'} · {c.phone || '—'} · {c.email || '—'}
+                  </small>
+                </div>
+                <span className="pill">{c.status || 'active'}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </main>
   );
 }

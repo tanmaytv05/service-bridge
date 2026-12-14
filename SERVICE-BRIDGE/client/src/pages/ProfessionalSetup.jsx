@@ -155,7 +155,16 @@ export default function ProfessionalSetup() {
           {p.aadhaarReviewNote && <p>{t('adminNote')}: {p.aadhaarReviewNote}</p>}
           {aadhaarEditable && <form onSubmit={submitAadhaar} style={{ display: 'grid', gap: 10 }}>
             <label>{t('demoAadhaarLabel')}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} pattern="[0-9]{12}" value={aadhaarNumber} onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))} required /></label>
-            <label className="checks"><input type="checkbox" checked={aadhaarConsent} onChange={(e) => setAadhaarConsent(e.target.checked)} required />{t('aadhaarConsentText')}</label>
+            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 500 }}>
+              <input
+                type="checkbox"
+                checked={aadhaarConsent}
+                onChange={(e) => setAadhaarConsent(e.target.checked)}
+                required
+                style={{ width: 18, height: 18, minHeight: 18, margin: 0, flexShrink: 0 }}
+              />
+              <span>{t('aadhaarConsentText')}</span>
+            </label>
             <button className="btn ghost" disabled={aadhaarNumber.length !== 12 || !aadhaarConsent}>{t('sendAadhaarReview')}</button>
           </form>}
         </div>
@@ -274,7 +283,16 @@ export default function ProfessionalSetup() {
                   </div>
                 )}
               </div>
-              <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} required />{t('docConsentText')}</label>
+              <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 500 }}>
+                <input
+                  type="checkbox"
+                  checked={doc.consent}
+                  onChange={(e) => setDoc({ ...doc, consent: e.target.checked })}
+                  required
+                  style={{ width: 18, height: 18, minHeight: 18, margin: 0, flexShrink: 0 }}
+                />
+                <span>{t('docConsentText')}</span>
+              </label>
               <div className="row">
                 <button className="btn ghost" disabled={!doc.consent || (!doc.photoData && doc.documentRef.trim().length < 2)}>
                   {editingDocId ? t('saveDocChanges') : t('addDocument')}

@@ -4,6 +4,7 @@ import { protect, authorize } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import {
   listProfessionals,
+  listCustomers,
   getProfessionalsMap,
   getProfessional,
   decide,
@@ -26,6 +27,7 @@ router.use(protect);
 
 // Shared by Super Admin & District Manager (district-scoped in controller)
 router.get('/professionals', authorize('admin', 'district_manager'), listProfessionals);
+router.get('/customers', authorize('admin', 'district_manager'), listCustomers);
 router.get('/professionals/map', authorize('admin', 'district_manager'), getProfessionalsMap);
 router.get('/professionals/:id', authorize('admin', 'district_manager'), getProfessional);
 router.patch('/professionals/:id/aadhaar', authorize('admin', 'district_manager'), reviewAadhaar);

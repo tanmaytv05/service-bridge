@@ -52,6 +52,21 @@ export const listProfessionals = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { items } });
 });
 
+export const listCustomers = asyncHandler(async (req, res) => {
+  const filter = { role: 'customer', status: { $ne: 'removed' } };
+  if (req.user.role === 'district_manager') {
+    if (!req.user.managedDistrict) throw new ApiError(403, 'No district assigned to your manager account');
+    filter.city = new RegExp(`^${escapeRx(req.user.managedDistrict)}$`, 'i');
+  } else if (req.query.city) {
+    filter.city = new RegExp(`^${escapeRx(req.query.city)}$`, 'i');
+  }
+  const items = await User.find(filter)
+    .select('name email phone city status createdAt')
+    .sort({ createdAt: -1 })
+    .limit(100);
+  res.json({ success: true, data: { items } });
+});
+
 export const getProfessionalsMap = asyncHandler(async (req, res) => {
   const filter = PRO_STATUSES.includes(req.query.status) ? { status: req.query.status } : { status: { $ne: 'removed' } };
   if (req.user.role === 'district_manager') {
