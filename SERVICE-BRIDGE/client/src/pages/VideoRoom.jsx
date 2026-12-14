@@ -25,6 +25,7 @@ export default function VideoRoom({ sessionId, onEndCall }) {
   const { t } = useLang();
   const localRef = useRef(null);
   const remoteRef = useRef(null);
+  const remoteAudioRef = useRef(null);
   const streamRef = useRef(null);
   const [status, setStatus] = useState('Starting camera & mic…');
   const [micOn, setMicOn] = useState(true);
@@ -39,7 +40,6 @@ export default function VideoRoom({ sessionId, onEndCall }) {
     let stream;
     let stopped = false;
     let chain = Promise.resolve();
-    const remoteTracks = new Map();
     const pendingCandidates = [];
 
     async function handle(d) {
@@ -104,35 +104,31 @@ export default function VideoRoom({ sessionId, onEndCall }) {
       });
 
       pc.ontrack = (e) => {
-        if (e.track) {
-          remoteTracks.set(e.track.id, e.track);
-          e.track.onunmute = () => {
-            if (remoteRef.current && remoteRef.current.paused) {
-              remoteRef.current.play().catch(() => {});
-            }
-          };
-        }
-        const el = remoteRef.current;
-        if (el) {
-          const nextStream = e.streams?.[0] || new MediaStream(Array.from(remoteTracks.values()));
-          if (el.srcObject !== nextStream) {
-            el.srcObject = nextStream;
+        if (!e.track) return;
+        if (e.track.kind === 'video') {
+          const el = remoteRef.current;
+          if (el) {
+            el.srcObject = new MediaStream([e.track]);
+            el.muted = true;
+            el.play().catch(() => {});
           }
-          el.muted = false;
-          el.volume = 1.0;
-          el.play()
-            .then(() => {
-              setAudioBlocked(false);
-              setSpeakerOn(true);
-            })
-            .catch((err) => {
-              if (err?.name === 'AbortError') return;
-              // Only mute if browser autoplay policy explicitly blocked unmuted playback
-              el.muted = true;
-              el.play().catch(() => {});
-              setAudioBlocked(true);
-              setSpeakerOn(false);
-            });
+        } else if (e.track.kind === 'audio') {
+          const ael = remoteAudioRef.current;
+          if (ael) {
+            ael.srcObject = new MediaStream([e.track]);
+            ael.muted = false;
+            ael.volume = 1.0;
+            ael.play()
+              .then(() => {
+                setAudioBlocked(false);
+                setSpeakerOn(true);
+              })
+              .catch((err) => {
+                if (err?.name === 'AbortError') return;
+                setAudioBlocked(true);
+                setSpeakerOn(false);
+              });
+          }
         }
         setStatus('Connected');
       };
@@ -179,13 +175,13 @@ export default function VideoRoom({ sessionId, onEndCall }) {
   };
 
   const toggleSpeaker = () => {
-    const el = remoteRef.current;
-    if (!el) return;
+    const ael = remoteAudioRef.current;
+    if (!ael) return;
     const next = audioBlocked ? true : !speakerOn;
-    el.muted = !next;
-    el.volume = next ? 1.0 : 0;
+    ael.muted = !next;
+    ael.volume = next ? 1.0 : 0;
     if (next) {
-      el.play().then(() => { setAudioBlocked(false); setSpeakerOn(true); }).catch(() => {});
+      ael.play().then(() => { setAudioBlocked(false); setSpeakerOn(true); }).catch(() => {});
     } else {
       setSpeakerOn(false);
     }
@@ -194,9 +190,15 @@ export default function VideoRoom({ sessionId, onEndCall }) {
   return (
     <div className="card" style={{ display: 'grid', gap: 12 }}>
       <strong>{status}</strong>
+      <audio
+        ref={remoteAudioRef}
+        autoPlay
+        playsInline
+        style={{ position: 'fixed', width: 1, height: 1, opacity: 0.01, pointerEvents: 'none' }}
+      />
       <div className="grid">
         <div style={{ position: 'relative' }}>
-          <video ref={remoteRef} autoPlay playsInline style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180, display: 'block' }} />
+          <video ref={remoteRef} autoPlay playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000', minHeight: 180, display: 'block' }} />
           <span
             style={{
               position: 'absolute',
