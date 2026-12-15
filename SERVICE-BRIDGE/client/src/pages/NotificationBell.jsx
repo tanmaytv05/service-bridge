@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { socket } from '../socket.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
+import { playSosAlertSound } from '../utils/sosSound.js';
 
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -18,11 +19,16 @@ export default function NotificationBell() {
 
     let timer;
     const onNotif = (payload = {}) => {
+      const isSos = String(payload.title || '').toUpperCase().includes('SOS');
+      if (isSos && (user?.role === 'admin' || user?.role === 'district_manager')) {
+        playSosAlertSound();
+      }
       setN((x) => x + 1);
       setToast({
         title: payload.title || 'New notification',
         body: payload.body || 'Tap to view details.',
         link: payload.link || '/notifications',
+        isSos,
       });
       clearTimeout(timer);
       timer = setTimeout(() => setToast(null), 6500);
@@ -141,7 +147,8 @@ export default function NotificationBell() {
           className="card"
           style={{
             position: 'fixed', bottom: 16, right: 16, left: 16, maxWidth: 380, marginLeft: 'auto',
-            zIndex: 120, padding: 14, borderLeft: '4px solid var(--g)',
+            zIndex: 120, padding: 14, borderLeft: `4px solid ${toast.isSos ? '#b42318' : 'var(--g)'}`,
+            background: toast.isSos ? '#fef2f2' : undefined,
             boxShadow: '0 14px 36px rgba(16, 42, 35, 0.2)',
             display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10,
           }}
