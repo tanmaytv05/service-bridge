@@ -27,8 +27,9 @@ router.post('/order', authorize('customer'), validate(z.object({ bookingId: z.st
   if (b.status !== 'COMPLETED') throw new ApiError(409, 'You can pay after the service is completed');
   if (b.paymentStatus !== 'UNPAID') throw new ApiError(409, 'This booking is already paid');
 
-  let pay = await Payment.findOne({ bookingId: b._id, status: 'CREATED' }); // reuse the open order: no duplicate orders
+  let pay = await Payment.findOne({ bookingId: b._id, status: 'CREATED', amountPaise: b.amountPaise }); // reuse only if amount still matches
   if (!pay) {
+    await Payment.updateMany({ bookingId: b._id, status: 'CREATED' }, { $set: { status: 'FAILED' } });
     const request = await ServiceRequest.findById(b.requestId).select('category');
     const category = request && await ServiceCategory.findOne({ slug: request.category }).select('commissionPercent');
     const commissionPercentSnapshot = category?.commissionPercent ?? 15;
