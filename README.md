@@ -45,28 +45,28 @@ The application also includes administrator workflows for professional review, s
 - Complete 7-step KYC onboarding: profile & active city, Verhoeff Aadhaar checksum validation (last 4 digits + keyed HMAC fingerprint stored), live camera photo capture, Government ID upload, GPS city verification, application submission, and live WebRTC video interview.
 - Browse eligible open requests within the **15 km** `2dsphere` matching range and send a quotation with price, optional estimated time, and message.
 - Manage bookings, share live GPS during ongoing visits, confirm arrival and completion with customer-provided OTPs, request customer approval for extra parts/materials purchased during a job, receive automated 24-hour and 2-hour IST upcoming-booking reminders, message the city's District Manager (`/messages`), view earnings and payout records, and view customer reviews.
-- Use live WebRTC video verification (with Start/End Call controls) with a District Manager or Super Admin through browser camera and microphone permissions.
+- Use live WebRTC video verification (with icon-based Mic/Camera/Speaker/End Call controls and Zoom-style live `Mic On` / `Muted` badges) with a District Manager or Super Admin through browser camera and microphone permissions.
 
 ### District Manager (`/internal/manager/login`)
 
 - Scoped strictly to their assigned district/city (`managedDistrict`) via backend RBAC.
-- Review pending professional applicants, inspect Aadhaar/document checks, request document updates, conduct live WebRTC video interviews, approve/reject/suspend applicants, and add verified professionals directly in their district.
-- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), and receive district SOS/complaint alerts.
+- Review pending professional applicants, inspect Aadhaar/document checks, request document updates, conduct live WebRTC video interviews, approve/reject/suspend applicants, add verified professionals directly in their district, and view the district-scoped **Customers** directory.
+- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), and manage district **SOS Emergency Alerts** (`/admin/sos`) with a 5-second Red Alert siren, 1-tap calling, exact GPS links, and **Mark Resolved** tracking.
 - Cannot remove/delete professionals, appoint/remove District Managers, or access platform-wide categories, commissions, payments, payouts, or analytics.
 
 ### Super Administrator (`/internal/admin/login`)
 
-- Review professional applications and Aadhaar-check status; approve, reject, add, inspect, or remove professional accounts.
+- Review professional applications and Aadhaar-check status; approve, reject, add, inspect, or remove professional accounts, and view the platform-wide **Customers** directory.
 - Manage service categories and category commission rates.
-- Review payment and refund requests, complaint records, payout records, video verification sessions, and platform analytics.
+- Review payment and refund requests, complaint records, **SOS Emergency Alerts** (`/admin/sos` with 5-second Red Alert siren & resolution tracking), payout records, video verification sessions, and interactive drill-down platform analytics (`/admin/analytics`).
 - Mark payouts as paid with a reference. This records an administrative status; it does not itself transfer funds.
 
 ### Platform behavior
 
 - **Portal Isolation & Single-Device Sessions:** Public `/login` exposes only Customer (`/login/customer`) and Professional (`/login/professional`) portals; internal portals (`/internal/manager/login`, `/internal/admin/login`) are hidden from public navigation and enforced on the backend (`HTTP 403` on cross-portal login). Every login generates a fresh `sessionTokenId` (`sid`) in the JWT so signing in on a new device automatically invalidates older sessions (`HTTP 401`), and password reset rotates `sid`.
 - **Booking & OTP Security:** Booking lifecycle state changes use HMAC-SHA256 OTPs verified with `timingSafeEqual` for arrival and completion. OTPs expire after five minutes, are limited to three generations per step, have a one-minute request cooldown, and allow a bounded number of verification attempts. Extra-part decisions use atomic `$elemMatch` updates.
-- Razorpay order creation, signature verification, webhook processing, commission snapshots, payment records, and refund decisions are implemented. The gateway must be configured to use checkout.
-- In-app notifications, optional Web Push subscriptions, automated 24h/2h upcoming-booking reminders (IST), audit records for selected administrative actions, and WebRTC signalling for verification sessions are included.
+- Razorpay order creation (reusing open orders only when amounts match), signature verification, webhook processing, commission snapshots, payment records, refund decisions, and an explicit demo-mode fallback (`POST /api/payments/demo-complete` when `DEMO_OTP_ECHO=true`) are implemented.
+- In-app notifications, 5-second Web Audio Red Alert SOS sirens for Admin/Managers, optional Web Push subscriptions, automated 24h/2h upcoming-booking reminders (IST), audit records for administrative actions, and WebRTC signalling (`vv:join`, `vv:media`, `vv:leave`) for verification sessions are included.
 - Full client-side internationalization (`LanguageContext`) supporting English, Kannada, and Hindi.
 - The client is configured as an installable web app with a manifest and service worker.
 
@@ -223,7 +223,7 @@ Mongoose connects to the database named in `MONGO_URI`. Ensure that the database
 | `/notifications`, `/profile` | Signed-in user | Notifications and profile/KYC setup |
 | `/manager/dashboard` (`/manager`) | District Manager | District-scoped operations dashboard |
 | `/admin/dashboard` (`/admin`) | Admin | Super Admin dashboard |
-| `/admin/professionals/new`, `/admin/professionals/:id`, `/admin/map`, `/admin/video`, `/admin/complaints` | Admin or Manager | District-scoped onboarding, map, WebRTC interviews, and complaints |
+| `/admin/professionals/new`, `/admin/professionals/:id`, `/admin/map`, `/admin/video`, `/admin/complaints`, `/admin/sos` | Admin or Manager | District-scoped onboarding, map, WebRTC interviews, complaints, and SOS Emergency Alerts |
 | `/admin/categories`, `/admin/district-managers`, `/admin/payments`, `/admin/analytics` | Admin | Platform-wide categories, manager accounts, payments, and analytics |
 
 Unknown client paths display a not-found message.
@@ -237,17 +237,17 @@ All REST routes are mounted under `/api`. The API returns JSON; most protected r
 | `GET /api/health` | Health check |
 | `/api/auth` | `POST /register`, `POST /login`, `POST /login/email-otp/verify`, `POST /login/otp/request`, `POST /login/otp/verify`, `POST /forgot-password`, `POST /reset-password`, `GET /me`, `POST /logout` |
 | `/api/professionals` | `GET /me`, profile, Aadhaar, live photo, documents, submission, location, availability, and notification timings |
-| `/api/admin` | District-scoped professional list/map/detail/add/Aadhaar/document-change/decisions; Super Admin-only remove/delete and District Manager CRUD |
+| `/api/admin` | District-scoped professional list/map/detail/add/Aadhaar/document-change/decisions, district customer list (`GET /customers`), SOS alerts (`GET /sos`, `PATCH /sos/:bookingId/resolve`); Super Admin-only remove/delete and District Manager CRUD |
 | `/api/messages` | Allowed contacts, inbox, 1-on-1 / multi-recipient / broadcast send, and delete chat |
 | `/api/support` | Customer & Professional Customer Care tickets |
-| `/api/admin/analytics` | Admin analytics summary |
+| `/api/admin/analytics` | Admin analytics summary and drill-down (`GET /details?metric=...`) |
 | `/api/categories` | List categories; admin create and update categories/commission |
 | `/api/locations` | Customer nearby professional search (`GET /nearby`) |
 | `/api/service-requests` | Customer create/list/detail/cancel; professional eligible request list |
 | `/api/quotations` | Approved professionals submit quotations (`POST /`) |
 | `/api/bookings` | Customer accepts quotation; customer/professional list, cancel, and professional-photo access; professional marks work ready |
 | `/api/otp` | Generate or verify arrival/completion OTPs for a booking |
-| `/api/payments` | Create order, verify payment, list own/admin payments, request refunds, and decide refund requests |
+| `/api/payments` | Create order, verify payment, demo checkout fallback (`POST /demo-complete`), list own/admin payments, request refunds, and decide refund requests |
 | `POST /api/payments/webhook` | Razorpay webhook with raw-body signature validation |
 | `/api/payouts` | Professional own payouts; admin list and mark paid |
 | `/api/referrals` | Customer referral status (`GET /mine`) |
@@ -292,6 +292,7 @@ Deployment is guidance only; no provider-specific configuration has been verifie
 | `npm run dev` | Start the Vite development server on port `5173`. |
 | `npm run build` | Build static client assets into `dist/`. |
 | `npm run preview` | Preview a previously built client locally. |
+| `npm run lint` | Run ESLint across `client/src/`. |
 
 ### Server (`server/package.json`)
 
@@ -299,7 +300,8 @@ Deployment is guidance only; no provider-specific configuration has been verifie
 | --- | --- |
 | `npm run dev` | Start the API with `node --watch src/server.js`. |
 | `npm start` | Start the API with Node.js. |
-| `npm test` | Run automated Node integration & RBAC tests (`node --test tests/*.test.js` — `5/5` passing). |
+| `npm run lint` | Run ESLint across `server/src/`. |
+| `npm test` | Run automated Node integration, RBAC & Socket.IO tests (`node --test tests/*.test.js` — `7/7` passing). |
 | `npm run seed:admin` | Create the configured administrator if absent. |
 | `npm run seed:demo` | Create synthetic development categories, users, and professionals; disabled in production. |
 
@@ -316,7 +318,7 @@ Contributions should follow the existing client/server separation and feature-mo
 
 ## Limitations and future work
 
-The repository implements the Phase 1 workflows listed above, including `5/5` automated backend integration/RBAC tests, but Phase 2 commercial integrations remain future work:
+The repository implements the Phase 1 workflows listed above, including `7/7` automated backend integration/RBAC/Socket.IO tests and `0`-error ESLint checks (`client` & `server`), while Phase 2 commercial integrations remain future work:
 
 - Live **DigiLocker OAuth 2.0** e-KYC and mandatory **Police Clearance Certificate (PCC)** verification.
 - Live **Razorpay** merchant settlement and **RazorpayX / IMPS** automated bank payouts (currently test mode + admin payout status ledger).
