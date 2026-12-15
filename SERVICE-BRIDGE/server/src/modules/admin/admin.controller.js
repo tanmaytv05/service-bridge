@@ -284,9 +284,10 @@ export const decide = asyncHandler(async (req, res) => {
 export const listSosAlerts = asyncHandler(async (req, res) => {
   let items = await Booking.find({ 'sosAlerts.0': { $exists: true } })
     .populate('customerId', 'name phone email city')
+    .populate('sosResolvedBy', 'name role')
     .populate({ path: 'professionalId', select: 'city categories userId', populate: { path: 'userId', select: 'name phone email' } })
     .populate('requestId', 'category description address preferredDate preferredTime location')
-    .sort({ updatedAt: -1 })
+    .sort({ sosResolvedAt: 1, updatedAt: -1 })
     .limit(50);
 
   if (req.user.role === 'district_manager') {
@@ -296,4 +297,30 @@ export const listSosAlerts = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, data: { items } });
+});
+
+export const resolveSosAlert = asyncHandler(async (req, res) => {
+  const schema = z.object({ note: z.string().trim().max(300).optional().default('') });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) throw new ApiError(400, 'Invalid resolution note');
+
+  const booking = await Booking.findById(req.params.bookingId).populate('professionalId', 'city');
+  if (!booking || !booking.sosAlerts?.length) throw new ApiError(404, 'SOS alert not found');
+  assertDistrictAccess(req, booking.professionalId?.city);
+  if (booking.sosResolvedAt) throw new ApiError(409, 'This SOS alert is already resolved');
+
+  booking.sosResolvedAt = new Date();
+  booking.sosResolvedBy = req.user._id;
+  booking.sosResolutionNote = parsed.data.note || 'SOS emergency resolved';
+  await booking.save();
+
+  await AuditLog.create({
+    adminId: req.user._id,
+    action: 'sos_resolved',
+    targetType: 'Booking',
+    targetId: booking._id,
+    reason: booking.sosResolutionNote,
+  });
+
+  res.json({ success: true, data: { booking } });
 });

@@ -27,6 +27,9 @@ const schema = new mongoose.Schema(
         triggeredAt: { type: Date, default: Date.now },
       },
     ],
+    sosResolvedAt: { type: Date, default: null },
+    sosResolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    sosResolutionNote: { type: String, trim: true, maxlength: 300, default: '' },
     extraParts: [
       {
         title: { type: String, required: true, trim: true, maxlength: 120 },

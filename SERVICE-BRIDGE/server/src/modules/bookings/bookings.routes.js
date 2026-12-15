@@ -220,6 +220,7 @@ router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler
           triggeredAt: new Date(),
         },
       },
+      $unset: { sosResolvedAt: 1, sosResolvedBy: 1, sosResolutionNote: 1 },
     },
     { returnDocument: 'after' }
   ).populate({ path: 'professionalId', select: 'userId city', populate: { path: 'userId', select: 'name phone' } });
