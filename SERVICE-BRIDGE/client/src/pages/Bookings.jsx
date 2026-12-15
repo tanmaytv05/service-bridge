@@ -163,6 +163,9 @@ function BookingCard({ b, role, reload }) {
     rz.on('payment.failed', (f) => setMsg({ t: `Payment failed: ${f.error?.description || 'try again'}`, ok: false }));
     rz.open();
   }
+  async function demoPay() {
+    await act(() => api.post('/payments/demo-complete', { bookingId: b._id }), 'Demo payment successful');
+  }
   async function refund() {
     const reason = window.prompt('Why are you requesting a refund?');
     if (!reason) return;
@@ -262,7 +265,12 @@ function BookingCard({ b, role, reload }) {
       {role === 'professional' && b.status === 'COMPLETION_PENDING' && <small>Ask the customer to confirm the work and read out the completion OTP.</small>}
 
       {b.status === 'COMPLETED' && <span className={`badge ${b.paymentStatus === 'UNPAID' ? 'pending' : ''}`}>Payment: {b.paymentStatus}</span>}
-      {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'UNPAID' && <button className="btn" onClick={pay}>{t('pay')} ₹{b.amountPaise / 100}</button>}
+      {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'UNPAID' && (
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn" onClick={pay}>{t('pay')} ₹{b.amountPaise / 100}</button>
+          <button type="button" className="btn ghost" onClick={demoPay}>Demo Test Pay ₹{b.amountPaise / 100}</button>
+        </div>
+      )}
       {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'PAID' && <button className="btn ghost" onClick={refund}>{t('requestRefund')}</button>}
       {role === 'customer' && b.status === 'COMPLETED' && !b.reviewed && <ReviewBox b={b} reload={reload} />}
       {role === 'customer' && b.reviewed && <span className="badge">Reviewed</span>}

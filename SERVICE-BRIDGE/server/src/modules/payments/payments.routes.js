@@ -58,6 +58,35 @@ router.post('/verify', authorize('customer'), validate(z.object({
   res.json({ success: true, data: { alreadyProcessed: r.alreadyProcessed } });
 }));
 
+router.post('/demo-complete', authorize('customer'), validate(z.object({ bookingId: z.string().length(24) })), asyncHandler(async (req, res) => {
+  if (env.nodeEnv === 'production' && !env.demoOtpEcho) {
+    throw new ApiError(403, 'Demo checkout is disabled in production');
+  }
+  const b = await Booking.findOne({ _id: req.body.bookingId, customerId: req.user._id });
+  if (!b) throw new ApiError(404, 'Booking not found');
+  if (b.status !== 'COMPLETED') throw new ApiError(409, 'You can pay after the service is completed');
+  if (b.paymentStatus !== 'UNPAID') throw new ApiError(409, 'This booking is already paid');
+
+  let pay = await Payment.findOne({ bookingId: b._id, status: 'CREATED', amountPaise: b.amountPaise });
+  if (!pay) {
+    await Payment.updateMany({ bookingId: b._id, status: 'CREATED' }, { $set: { status: 'FAILED' } });
+    const request = await ServiceRequest.findById(b.requestId).select('category');
+    const category = request && await ServiceCategory.findOne({ slug: request.category }).select('commissionPercent');
+    const commissionPercentSnapshot = category?.commissionPercent ?? 15;
+    pay = await Payment.create({
+      bookingId: b._id,
+      customerId: b.customerId,
+      professionalId: b.professionalId,
+      amountPaise: b.amountPaise,
+      commissionPercentSnapshot,
+      ...splitAmount(b.amountPaise, commissionPercentSnapshot),
+      razorpayOrderId: `order_demo_${b._id}_${Date.now()}`,
+    });
+  }
+  const r = await markPaid({ orderId: pay.razorpayOrderId, paymentId: `pay_demo_${Date.now()}` });
+  res.json({ success: true, data: { alreadyProcessed: r.alreadyProcessed, mode: 'demo' } });
+}));
+
 router.get('/mine', authorize('customer'), asyncHandler(async (req, res) => {
   res.json({ success: true, data: { items: await Payment.find({ customerId: req.user._id }).sort({ createdAt: -1 }).limit(50) } });
 }));
