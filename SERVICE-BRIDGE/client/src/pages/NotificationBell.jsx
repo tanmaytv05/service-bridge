@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { socket } from '../socket.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
-import { playSosAlertSound } from '../utils/sosSound.js';
+import { playSosAlertSound, stopSosAlertSound, initSosAudioUnlock } from '../utils/sosSound.js';
 
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -14,6 +14,7 @@ export default function NotificationBell() {
   const [askPush, setAskPush] = useState(false);
 
   useEffect(() => {
+    initSosAudioUnlock();
     api.get('/notifications').then((r) => setN(r.data.data.unreadCount)).catch(() => {});
     if (!socket.connected) socket.connect();
 
@@ -31,7 +32,7 @@ export default function NotificationBell() {
         isSos,
       });
       clearTimeout(timer);
-      timer = setTimeout(() => setToast(null), 6500);
+      timer = setTimeout(() => setToast(null), isSos ? 15000 : 6500);
 
       // Show native mobile/browser popup when permission is granted
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -156,11 +157,18 @@ export default function NotificationBell() {
           <div>
             <strong style={{ display: 'block', fontSize: 14 }}>{toast.title}</strong>
             {toast.body && <small style={{ display: 'block', color: 'var(--mut)', marginTop: 2 }}>{toast.body}</small>}
-            <Link to={toast.link} onClick={() => setToast(null)} style={{ fontSize: 13, fontWeight: 600, display: 'inline-block', marginTop: 6 }}>
-              {t('viewArrow')}
-            </Link>
+            <div className="row" style={{ gap: 10, marginTop: 6 }}>
+              <Link to={toast.link} onClick={() => { stopSosAlertSound(); setToast(null); }} style={{ fontSize: 13, fontWeight: 700, color: toast.isSos ? '#b42318' : undefined }}>
+                {t('viewArrow')}
+              </Link>
+              {toast.isSos && (
+                <button type="button" className="btn ghost" onClick={() => { stopSosAlertSound(); setToast(null); }} style={{ minHeight: 28, padding: '2px 8px', fontSize: 12, color: '#b42318', borderColor: '#f5c2c0' }}>
+                  Silence Alert
+                </button>
+              )}
+            </div>
           </div>
-          <button type="button" className="btn ghost" onClick={() => setToast(null)} aria-label="Dismiss notification" style={{ padding: '4px 8px' }}>
+          <button type="button" className="btn ghost" onClick={() => { stopSosAlertSound(); setToast(null); }} aria-label="Dismiss notification" style={{ padding: '4px 8px' }}>
             ✕
           </button>
         </div>

@@ -242,7 +242,7 @@ router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler
         type: 'complaint',
         title: 'SOS EMERGENCY ALERT',
         body: `Customer ${req.user.name} triggered SOS (${req.body.reason}) for booking with ${proName} (${proPhone}).${gpsText}`,
-        link: '/admin',
+        link: '/admin/complaints',
       })
     )
   );

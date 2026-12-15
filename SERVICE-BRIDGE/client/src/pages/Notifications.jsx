@@ -61,7 +61,17 @@ export default function Notifications() {
               </button>
             </div>
             {n.body && <span>{n.body}</span>}
-            <small>{new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })} {n.link && <>· <Link to={n.link}>{t('openLink')}</Link></>}</small>
+            {(() => {
+              const gpsMatch = String(n.body || '').match(/GPS:\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
+              const targetLink = (n.title?.toUpperCase().includes('SOS') && n.link === '/admin') ? '/admin/complaints' : n.link;
+              return (
+                <small>
+                  {new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
+                  {targetLink && <> · <Link to={targetLink}>{t('openLink')}</Link></>}
+                  {gpsMatch && <> · <a href={`https://maps.google.com/?q=${gpsMatch[1]},${gpsMatch[2]}`} target="_blank" rel="noreferrer" style={{ color: '#b42318', fontWeight: 700 }}>View GPS on Map ↗</a></>}
+                </small>
+              );
+            })()}
           </div>
         ))}
       </div>
