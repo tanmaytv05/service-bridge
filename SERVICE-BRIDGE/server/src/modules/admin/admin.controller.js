@@ -280,3 +280,20 @@ export const decide = asyncHandler(async (req, res) => {
   await notify(p.userId, { type: 'verification', title: `Your profile was ${rule.to}`, body: reason || 'You can now receive customer requests.', link: '/professional' });
   res.json({ success: true, data: { profile: p } });
 });
+
+export const listSosAlerts = asyncHandler(async (req, res) => {
+  let items = await Booking.find({ 'sosAlerts.0': { $exists: true } })
+    .populate('customerId', 'name phone email city')
+    .populate({ path: 'professionalId', select: 'city categories userId', populate: { path: 'userId', select: 'name phone email' } })
+    .populate('requestId', 'category description address preferredDate preferredTime location')
+    .sort({ updatedAt: -1 })
+    .limit(50);
+
+  if (req.user.role === 'district_manager') {
+    const mine = String(req.user.managedDistrict || '').trim().toLowerCase();
+    if (!mine) throw new ApiError(403, 'No district assigned to your manager account');
+    items = items.filter((b) => String(b.professionalId?.city || '').trim().toLowerCase() === mine);
+  }
+
+  res.json({ success: true, data: { items } });
+});

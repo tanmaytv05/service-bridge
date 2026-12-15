@@ -63,7 +63,7 @@ export default function Notifications() {
             {n.body && <span>{n.body}</span>}
             {(() => {
               const gpsMatch = String(n.body || '').match(/GPS:\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
-              const targetLink = (n.title?.toUpperCase().includes('SOS') && n.link === '/admin') ? '/admin/complaints' : n.link;
+              const targetLink = n.title?.toUpperCase().includes('SOS') ? '/admin/sos' : n.link;
               return (
                 <small>
                   {new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}

@@ -38,6 +38,7 @@ export default function AdminHome() {
         { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
         { to: '/admin/payments', title: t('paymentsPayouts'), desc: t('paymentsPayoutsDesc') },
         { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
+        { to: '/admin/sos', title: 'SOS Emergency Alerts', desc: 'View customer phone, exact GPS & assigned technician' },
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
         { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
         { to: '/admin/district-managers', title: t('districtManagersTitle'), desc: t('districtManagersCardDesc') },
@@ -48,6 +49,7 @@ export default function AdminHome() {
         { to: '/admin/map', title: 'District Service Map', desc: 'View professionals in your assigned city on the map' },
         { to: '/messages', title: 'Communication Box', desc: 'Message professionals in your city or Super Admin' },
         { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
+        { to: '/admin/sos', title: 'SOS Emergency Alerts', desc: 'View customer phone, exact GPS & assigned technician' },
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
       ];
 

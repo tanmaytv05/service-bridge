@@ -16,6 +16,7 @@ import {
   listDistrictManagers,
   createDistrictManager,
   removeDistrictManager,
+  listSosAlerts,
 } from './admin.controller.js';
 
 const decisionSchema = z
@@ -27,6 +28,7 @@ router.use(protect);
 
 // Shared by Super Admin & District Manager (district-scoped in controller)
 router.get('/professionals', authorize('admin', 'district_manager'), listProfessionals);
+router.get('/sos', authorize('admin', 'district_manager'), listSosAlerts);
 router.get('/customers', authorize('admin', 'district_manager'), listCustomers);
 router.get('/professionals/map', authorize('admin', 'district_manager'), getProfessionalsMap);
 router.get('/professionals/:id', authorize('admin', 'district_manager'), getProfessional);

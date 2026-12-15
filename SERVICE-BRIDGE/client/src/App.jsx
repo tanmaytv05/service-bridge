@@ -39,6 +39,7 @@ const Terms = lazy(() => import('./pages/Terms.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Support = lazy(() => import('./pages/Support.jsx'));
 const AdminProfessionalDetail = lazy(() => import('./pages/AdminProfessionalDetail.jsx'));
+const AdminSos = lazy(() => import('./pages/AdminSos.jsx'));
 const Messages = lazy(() => import('./pages/Messages.jsx'));
 
 function OtpToast() {
@@ -338,6 +339,7 @@ export default function App() {
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/professional/reviews" element={<ProtectedRoute roles={['professional']}><ProfessionalReviews /></ProtectedRoute>} />
         <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminComplaints /></ProtectedRoute>} />
+        <Route path="/admin/sos" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminSos /></ProtectedRoute>} />
         <Route path="/admin/analytics" element={<ProtectedRoute roles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
         <Route path="/admin/map" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminMap /></ProtectedRoute>} />
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
