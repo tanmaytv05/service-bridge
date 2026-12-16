@@ -53,10 +53,10 @@ export default function AdminAnalyticsDetail() {
       {items && items.length > 0 && (
         <div style={{ display: 'grid', gap: 10 }}>
           {metric === 'customers' && items.map((c) => (
-            <div key={c._id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <div>
+            <div key={c._id} className="item" style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <strong>{c.name || t('unnamedCustomer')}</strong>
-                <small style={{ display: 'block', color: 'var(--mut)' }}>
+                <small style={{ color: 'var(--mut)' }}>
                   {c.city || '—'} · {c.phone || '—'} · {c.email || '—'}
                 </small>
               </div>
@@ -68,12 +68,12 @@ export default function AdminAnalyticsDetail() {
             <Link
               key={p._id}
               to={`/admin/professionals/${p._id}`}
-              className="card"
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, color: 'inherit', textDecoration: 'none' }}
+              className="item"
+              style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, color: 'inherit', textDecoration: 'none', textAlign: 'left' }}
             >
-              <div>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <strong>{p.userId?.name || t('unnamedAccount')}</strong>
-                <small style={{ display: 'block', color: 'var(--mut)' }}>
+                <small style={{ color: 'var(--mut)' }}>
                   {(p.categories || []).map((c) => tCat(c, c)).join(', ')} · {p.city || '—'} · {p.userId?.phone || '—'}
                 </small>
               </div>
