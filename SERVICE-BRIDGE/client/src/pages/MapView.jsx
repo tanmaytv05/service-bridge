@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useLang } from '../i18n/LanguageContext.jsx';
 
-export default function MapView({ center, centerLabel = 'Search centre', items = [] }) {
+export default function MapView({ center, centerLabel, items = [] }) {
+  const { t } = useLang();
+  const resolvedCenterLabel = centerLabel || t('searchCentre');
   const ref = useRef(null);
   const mapRef = useRef(null);
   const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
@@ -31,7 +34,7 @@ export default function MapView({ center, centerLabel = 'Search centre', items =
       weight: 2,
     })
       .addTo(map)
-      .bindPopup(`<strong>${String(centerLabel).replace(/[<>&]/g, '')}</strong>`);
+      .bindPopup(`<strong>${String(resolvedCenterLabel).replace(/[<>&]/g, '')}</strong>`);
 
     items.forEach((i) => {
       const coords = i.location?.coordinates;
@@ -39,7 +42,7 @@ export default function MapView({ center, centerLabel = 'Search centre', items =
       const [lng, lat] = coords;
       const popupEl = document.createElement('div');
       const strong = document.createElement('strong');
-      strong.textContent = i.name || 'Professional';
+      strong.textContent = i.name || t('professional');
       popupEl.appendChild(strong);
       if (i.subtitle) {
         popupEl.appendChild(document.createElement('br'));
@@ -47,7 +50,7 @@ export default function MapView({ center, centerLabel = 'Search centre', items =
       }
       if (i.distanceKm != null) {
         popupEl.appendChild(document.createElement('br'));
-        popupEl.appendChild(document.createTextNode(`${i.distanceKm} km away`));
+        popupEl.appendChild(document.createTextNode(`${i.distanceKm} ${t('kmAway')}`));
       }
       L.circleMarker([lat, lng], {
         radius: 8,
@@ -97,7 +100,7 @@ export default function MapView({ center, centerLabel = 'Search centre', items =
             boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
           }}
         >
-          {interactive ? 'Lock map to scroll' : 'Move map'}
+          {interactive ? t('lockMapScroll') : t('moveMap')}
         </button>
       )}
     </div>

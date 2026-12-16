@@ -163,7 +163,7 @@ export default function NotificationBell() {
               </Link>
               {toast.isSos && (
                 <button type="button" className="btn ghost" onClick={() => { stopSosAlertSound(); setToast(null); }} style={{ minHeight: 28, padding: '2px 8px', fontSize: 12, color: '#b42318', borderColor: '#f5c2c0' }}>
-                  Silence Alert
+                  {t('silenceAlert')}
                 </button>
               )}
             </div>

@@ -68,7 +68,7 @@ export default function Notifications() {
                 <small>
                   {new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
                   {targetLink && <> · <Link to={targetLink}>{t('openLink')}</Link></>}
-                  {gpsMatch && <> · <a href={`https://maps.google.com/?q=${gpsMatch[1]},${gpsMatch[2]}`} target="_blank" rel="noreferrer" style={{ color: '#b42318', fontWeight: 700 }}>View GPS on Map ↗</a></>}
+                  {gpsMatch && <> · <a href={`https://maps.google.com/?q=${gpsMatch[1]},${gpsMatch[2]}`} target="_blank" rel="noreferrer" style={{ color: '#b42318', fontWeight: 700 }}>{t('viewGpsOnMap')}</a></>}
                 </small>
               );
             })()}

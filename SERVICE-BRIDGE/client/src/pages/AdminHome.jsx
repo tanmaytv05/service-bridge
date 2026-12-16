@@ -38,18 +38,18 @@ export default function AdminHome() {
         { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
         { to: '/admin/payments', title: t('paymentsPayouts'), desc: t('paymentsPayoutsDesc') },
         { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
-        { to: '/admin/sos', title: 'SOS Emergency Alerts', desc: 'View customer phone, exact GPS & assigned technician' },
+        { to: '/admin/sos', title: t('sosAlertsTitle'), desc: t('sosAlertsCardDesc') },
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
         { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
         { to: '/admin/district-managers', title: t('districtManagersTitle'), desc: t('districtManagersCardDesc') },
-        { to: '/admin/map', title: 'District Service Map', desc: 'View professionals plotted on the city map' },
-        { to: '/messages', title: 'Communication Box', desc: 'Message District Managers' },
+        { to: '/admin/map', title: t('districtMap'), desc: t('districtMapDescAdmin') },
+        { to: '/messages', title: t('commBox'), desc: t('commBoxDescAdmin') },
       ]
     : [
-        { to: '/admin/map', title: 'District Service Map', desc: 'View professionals in your assigned city on the map' },
-        { to: '/messages', title: 'Communication Box', desc: 'Message professionals in your city or Super Admin' },
+        { to: '/admin/map', title: t('districtMap'), desc: t('districtMapDescManager') },
+        { to: '/messages', title: t('commBox'), desc: t('commBoxDescManager') },
         { to: '/admin/video', title: t('interviewTitle'), desc: t('videoVerificationDesc') },
-        { to: '/admin/sos', title: 'SOS Emergency Alerts', desc: 'View customer phone, exact GPS & assigned technician' },
+        { to: '/admin/sos', title: t('sosAlertsTitle'), desc: t('sosAlertsCardDesc') },
         { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
       ];
 
@@ -79,14 +79,14 @@ export default function AdminHome() {
           className={viewTab === 'professionals' ? 'btn' : 'btn ghost'}
           onClick={() => setViewTab('professionals')}
         >
-          Professionals
+          {t('professionalsLabel')}
         </button>
         <button
           type="button"
           className={viewTab === 'customers' ? 'btn' : 'btn ghost'}
           onClick={() => setViewTab('customers')}
         >
-          Customers ({customers.length})
+          {t('customersLabel')} ({customers.length})
         </button>
       </div>
 
@@ -126,12 +126,12 @@ export default function AdminHome() {
                 onClick={() => navigate(`/admin/professionals/${i._id}`)}
               >
                 <span>
-                  <strong>{i.userId?.name || 'Unnamed account'}</strong>
-                  {i.addedByAdmin && <small> · Added by admin</small>}
+                  <strong>{i.userId?.name || t('unnamedAccount')}</strong>
+                  {i.addedByAdmin && <small> · {t('addedByAdmin')}</small>}
                   <br />
                   <small>{i.categories.join(', ')} · {i.city}</small>
                 </span>
-                <span style={{ color: 'var(--g)', fontWeight: 700 }}>Verify →</span>
+                <span style={{ color: 'var(--g)', fontWeight: 700 }}>{t('verifyArrow')}</span>
               </button>
             ))}
           </div>
@@ -140,15 +140,15 @@ export default function AdminHome() {
         <>
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h2 style={{ margin: 0 }}>
-              {isSuperAdmin ? 'Customers Directory' : `Customers in ${user?.managedDistrict || 'Your City'}`}
+              {isSuperAdmin ? t('customersDirectory') : `${t('customersIn')} ${user?.managedDistrict || ''}`}
             </h2>
-            <span className="pill">{customers.length} customers</span>
+            <span className="pill">{customers.length} {t('customersCount')}</span>
           </div>
           {msg && <p className="error" role="alert">{msg}</p>}
           <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
             {customers.length === 0 && (
               <div className="card">
-                <p style={{ margin: 0, color: 'var(--mut)' }}>No customers found in this area yet.</p>
+                <p style={{ margin: 0, color: 'var(--mut)' }}>{t('noCustomersYet')}</p>
               </div>
             )}
             {customers.map((c) => (
@@ -158,7 +158,7 @@ export default function AdminHome() {
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}
               >
                 <div>
-                  <strong>{c.name || 'Unnamed customer'}</strong>
+                  <strong>{c.name || t('unnamedCustomer')}</strong>
                   <small style={{ display: 'block', color: 'var(--mut)' }}>
                     {c.city || '—'} · {c.phone || '—'} · {c.email || '—'}
                   </small>

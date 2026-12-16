@@ -6,65 +6,65 @@ import { api, errorText } from '../api.js';
 import { showOtpPopup } from '../utils/otpPopup.js';
 import Brand from '../Brand.jsx';
 
-const PORTAL_META = {
-  customer: {
-    eyebrow: 'Customer Portal',
-    chip: 'Homeowners & Residents',
-    title: 'Customer Login',
-    introTitle: 'Local help, minutes away.',
-    introSub: 'Find verified professionals, compare quotations, and confirm every visit with a secure OTP.',
-    points: ['✓ Compare nearby quotes', '✓ Start/End OTP & SOS safety'],
-    sub: 'Sign in with your registered email or mobile number.',
-    introClass: '',
-    showRegister: true,
-    registerLink: '/register?role=customer',
-    registerText: 'New customer? Create an account',
-  },
-  professional: {
-    eyebrow: 'Professional Portal',
-    chip: 'Technicians & Partners',
-    title: 'Professional Login',
-    introTitle: 'Grow your local service business.',
-    introSub: 'Browse nearby requests in your city, send quotes, and track your earnings securely.',
-    points: ['✓ Direct city requests', '✓ Unverified pros stay restricted until approved'],
-    sub: 'Sign in with your registered mobile number or email.',
-    introClass: 'auth-intro-professional',
-    showRegister: true,
-    registerLink: '/register?role=professional',
-    registerText: 'New technician? Apply as a Professional',
-  },
-  manager: {
-    eyebrow: 'Internal Operations',
-    chip: 'Operations Portal',
-    title: 'Manager Login',
-    introTitle: 'District Operations Portal.',
-    introSub: 'Sign in with your authorized manager account to manage verification and support.',
-    points: ['✓ District-scoped operations', '✓ Authorized internal access'],
-    sub: 'Sign in with your authorized manager credentials.',
-    introClass: 'auth-intro-manager',
-    showRegister: false,
-    isInternal: true,
-  },
-  admin: {
-    eyebrow: 'Internal Administration',
-    chip: 'Administration Portal',
-    title: 'Admin Login',
-    introTitle: 'Platform Administration.',
-    introSub: 'Sign in with your authorized administrator account to manage platform operations.',
-    points: ['✓ Platform-wide governance', '✓ Protected 2-step verification'],
-    sub: 'Sign in with your authorized administrator credentials.',
-    introClass: 'auth-intro-admin',
-    showRegister: false,
-    isInternal: true,
-  },
-};
-
 const dashboardPath = (role) => (role === 'district_manager' ? '/manager/dashboard' : `/${role}/dashboard`);
 
 export default function Login({ portal = 'customer' }) {
-  const meta = PORTAL_META[portal] || PORTAL_META.customer;
   const { login, verifyEmailOtp, requestLoginOtp, verifyLoginOtp } = useAuth();
   const { t } = useLang();
+
+  const PORTAL_META = {
+    customer: {
+      eyebrow: t('customerPortal'),
+      chip: t('customerRoleTag'),
+      title: t('customerLoginBtn'),
+      introTitle: t('custIntroTitle'),
+      introSub: t('custIntroSub'),
+      points: [t('custPt1'), t('custPt2')],
+      sub: t('custLoginSub'),
+      introClass: '',
+      showRegister: true,
+      registerLink: '/register?role=customer',
+      registerText: t('newCustCreate'),
+    },
+    professional: {
+      eyebrow: t('proPortal'),
+      chip: t('proRoleTag'),
+      title: t('proLoginBtn'),
+      introTitle: t('proIntroTitle'),
+      introSub: t('proIntroSub'),
+      points: [t('proPt1'), t('proPt2')],
+      sub: t('proLoginSub'),
+      introClass: 'auth-intro-professional',
+      showRegister: true,
+      registerLink: '/register?role=professional',
+      registerText: t('newProApply'),
+    },
+    manager: {
+      eyebrow: t('internalOps'),
+      chip: t('opsPortal'),
+      title: t('managerLogin'),
+      introTitle: t('managerIntroTitle'),
+      introSub: t('managerIntroSub'),
+      points: [t('managerPt1'), t('managerPt2')],
+      sub: t('managerLoginSub'),
+      introClass: 'auth-intro-manager',
+      showRegister: false,
+      isInternal: true,
+    },
+    admin: {
+      eyebrow: t('internalAdmin'),
+      chip: t('adminPortal'),
+      title: t('adminLogin'),
+      introTitle: t('adminIntroTitle'),
+      introSub: t('adminIntroSub'),
+      points: [t('adminPt1'), t('adminPt2')],
+      sub: t('adminLoginSub'),
+      introClass: 'auth-intro-admin',
+      showRegister: false,
+      isInternal: true,
+    },
+  };
+  const meta = PORTAL_META[portal] || PORTAL_META.customer;
   const nav = useNavigate();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -190,7 +190,7 @@ export default function Login({ portal = 'customer' }) {
       </section>
       <form className="card auth-form" onSubmit={handleSubmit}>
         <Link to={meta.isInternal ? '/' : '/login'} className="auth-back-link">
-          {meta.isInternal ? '← Back to ServiceBridge' : '← Back to role selection'}
+          {meta.isInternal ? t('backToSb') : t('backToRoleSelect')}
         </Link>
         <div className="auth-heading">
           <span className="eyebrow">{meta.eyebrow}</span>
@@ -202,7 +202,7 @@ export default function Login({ portal = 'customer' }) {
             type={resetMode ? 'email' : 'text'}
             value={identifier}
             onChange={onIdentifierChange}
-            placeholder={resetMode ? 'you@example.com' : 'you@example.com or 10-digit mobile'}
+            placeholder={resetMode ? 'you@example.com' : t('emailOrMobilePlaceholder')}
             autoComplete="username"
             required
           />
@@ -242,7 +242,7 @@ export default function Login({ portal = 'customer' }) {
           </>
         )}
         {(otpSent || resetOtpSent) && (
-          <label>{isPhoneInput && !resetMode ? '6-digit SMS OTP' : '6-digit Email OTP'}
+          <label>{isPhoneInput && !resetMode ? t('smsOtp6') : t('emailOtp6')}
             <input
               inputMode="numeric"
               maxLength={6}
@@ -271,7 +271,7 @@ export default function Login({ portal = 'customer' }) {
                 {showPwd ? t('hidePwd') : t('showPwd')}
               </button>
             </div>
-            <small>At least 8 characters with a letter and a number.</small>
+            <small>{t('pwdHint')}</small>
           </label>
         )}
         {info && <p className="ok" role="status">{info}</p>}
@@ -304,7 +304,7 @@ export default function Login({ portal = 'customer' }) {
           </p>
         ) : (
           <p className="auth-switch" style={{ fontSize: 12 }}>
-            Authorized staff only. No public registration.
+            {t('authorizedStaffOnly')}
           </p>
         )}
       </form>

@@ -264,16 +264,16 @@ function BookingCard({ b, role, reload }) {
       {role === 'professional' && b.status === 'IN_PROGRESS' && <button className="btn" onClick={() => act(() => api.post(`/bookings/${b._id}/ready`))}>{t('markWorkFinished')}</button>}
       {role === 'professional' && b.status === 'COMPLETION_PENDING' && <small>Ask the customer to confirm the work and read out the completion OTP.</small>}
 
-      {b.status === 'COMPLETED' && <span className={`badge ${b.paymentStatus === 'UNPAID' ? 'pending' : ''}`}>Payment: {b.paymentStatus}</span>}
+      {b.status === 'COMPLETED' && <span className={`badge ${b.paymentStatus === 'UNPAID' ? 'pending' : ''}`}>{t('paymentLabel')}: {b.paymentStatus}</span>}
       {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'UNPAID' && (
         <div className="row" style={{ gap: 8 }}>
           <button className="btn" onClick={pay}>{t('pay')} ₹{b.amountPaise / 100}</button>
-          <button type="button" className="btn ghost" onClick={demoPay}>Demo Test Pay ₹{b.amountPaise / 100}</button>
+          <button type="button" className="btn ghost" onClick={demoPay}>{t('demoTestPay')} ₹{b.amountPaise / 100}</button>
         </div>
       )}
       {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'PAID' && <button className="btn ghost" onClick={refund}>{t('requestRefund')}</button>}
       {role === 'customer' && b.status === 'COMPLETED' && !b.reviewed && <ReviewBox b={b} reload={reload} />}
-      {role === 'customer' && b.reviewed && <span className="badge">Reviewed</span>}
+      {role === 'customer' && b.reviewed && <span className="badge">{t('reviewedBadge')}</span>}
       {b.status !== 'CANCELLED' && (b.complaintStatus ? <small>Your complaint: {b.complaintStatus.replace('_', ' ').toLowerCase()}</small> : <ComplaintBox b={b} reload={reload} />)}
       {b.status === 'CONFIRMED' && <button className="btn ghost" onClick={cancel}>{t('cancelBooking')}</button>}
       {msg.t && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.t}</p>}

@@ -220,8 +220,8 @@ export default function VideoRoom({ sessionId, onEndCall }) {
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               {!remoteMicOn && <line x1="2" y1="2" x2="22" y2="22" />}
             </svg>
-            {remoteMicOn ? 'Mic On' : 'Muted'}
-            {!remoteCamOn && ' · Cam Off'}
+            {remoteMicOn ? t('micOn') : t('muted')}
+            {!remoteCamOn && ` · ${t('camOff')}`}
           </span>
         </div>
         <div style={{ position: 'relative' }}>
@@ -247,7 +247,7 @@ export default function VideoRoom({ sessionId, onEndCall }) {
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               {!micOn && <line x1="2" y1="2" x2="22" y2="22" />}
             </svg>
-            You · {micOn ? 'Mic On' : 'Muted'}
+            {t('youLabel')} · {micOn ? t('micOn') : t('muted')}
           </span>
         </div>
       </div>
@@ -284,8 +284,8 @@ export default function VideoRoom({ sessionId, onEndCall }) {
         <button
           type="button"
           onClick={toggleSpeaker}
-          title={audioBlocked ? t('enableAudio') : speakerOn ? 'Speaker On' : 'Speaker Muted'}
-          aria-label={audioBlocked ? t('enableAudio') : speakerOn ? 'Speaker On' : 'Speaker Muted'}
+          title={audioBlocked ? t('enableAudio') : speakerOn ? t('muteSpeaker') : t('unmuteSpeaker')}
+          aria-label={audioBlocked ? t('enableAudio') : speakerOn ? t('muteSpeaker') : t('unmuteSpeaker')}
           style={iconBtnStyle(
             audioBlocked ? '#F59E0B' : speakerOn ? '#E6F4EE' : '#FEE4E2',
             audioBlocked ? '#112A22' : speakerOn ? '#165B43' : '#B42318',
@@ -312,8 +312,8 @@ export default function VideoRoom({ sessionId, onEndCall }) {
           <button
             type="button"
             onClick={onEndCall}
-            title="End Call"
-            aria-label="End Call"
+            title={t('endCallTitle')}
+            aria-label={t('endCallTitle')}
             style={iconBtnStyle('#B42318', '#FFFFFF', '#B42318')}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -325,7 +325,7 @@ export default function VideoRoom({ sessionId, onEndCall }) {
       </div>
       {audioBlocked && (
         <small style={{ textAlign: 'center', color: 'var(--mut)' }}>
-          Tap the highlighted speaker icon to unmute audio.
+          {t('tapSpeakerUnmute')}
         </small>
       )}
     </div>

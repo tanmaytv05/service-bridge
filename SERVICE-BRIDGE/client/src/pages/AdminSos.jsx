@@ -33,7 +33,7 @@ export default function AdminSos() {
     setBusyId(bookingId);
     try {
       await api.patch(`/admin/sos/${bookingId}/resolve`, { note: notes[bookingId] || '' });
-      showAlertPopup('SOS emergency marked as resolved.', 'SOS Resolved');
+      showAlertPopup(t('sosMarkedResolved'), t('resolved'));
       load();
     } catch (e) {
       setMsg(errorText(e));
@@ -51,32 +51,32 @@ export default function AdminSos() {
       <Link to={isSuperAdmin ? '/admin/dashboard' : '/manager/dashboard'}>{t('backToVerification')}</Link>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', margin: '8px 0 14px' }}>
         <div>
-          <h1 style={{ margin: 0, color: '#912018' }}>SOS Emergency Alerts</h1>
+          <h1 style={{ margin: 0, color: '#912018' }}>{t('sosAlertsTitle')}</h1>
           <small style={{ color: 'var(--mut)' }}>
-            {isSuperAdmin ? 'All platform SOS alerts' : `SOS alerts in ${user?.managedDistrict || 'your district'}`}
+            {t('sosLiveSubtitle')}
           </small>
         </div>
-        <button type="button" className="btn ghost" onClick={load}>Refresh</button>
+        <button type="button" className="btn ghost" onClick={load}>{t('refreshPage')}</button>
       </div>
 
       <div className="row" style={{ gap: 8, marginBottom: 14 }}>
         <button type="button" className={filter === 'active' ? 'btn' : 'btn ghost'} onClick={() => setFilter('active')}>
-          Active ({activeItems.length})
+          {t('active')} ({activeItems.length})
         </button>
         <button type="button" className={filter === 'resolved' ? 'btn' : 'btn ghost'} onClick={() => setFilter('resolved')}>
-          Resolved ({resolvedItems.length})
+          {t('resolved')} ({resolvedItems.length})
         </button>
         <button type="button" className={filter === 'all' ? 'btn' : 'btn ghost'} onClick={() => setFilter('all')}>
-          All ({(items || []).length})
+          {t('all')} ({(items || []).length})
         </button>
       </div>
 
       {msg && <p className="error" role="alert">{msg}</p>}
-      {items === null && !msg && <p>Loading…</p>}
+      {items === null && !msg && <p>{t('loadingSos')}</p>}
       {items !== null && visible.length === 0 && (
         <div className="card">
           <p style={{ margin: 0, color: 'var(--mut)' }}>
-            {filter === 'active' ? 'No active SOS alerts.' : 'No SOS emergency alerts in this view.'}
+            {t('noSosFound')}
           </p>
         </div>
       )}
@@ -115,13 +115,13 @@ export default function AdminSos() {
                         : { background: '#fee4e2', color: '#b42318', fontWeight: 700 }
                     }
                   >
-                    {isResolved ? 'RESOLVED' : `SOS · ${latest.reason || 'Emergency Alert'}`}
+                    {isResolved ? t('resolved').toUpperCase() : `SOS · ${latest.reason || t('sosEmergency')}`}
                   </span>
                   <h2 style={{ margin: '8px 0 2px', fontSize: 18 }}>
-                    {tCat(req.category, req.category || 'Service')} Booking
+                    {tCat(req.category, req.category || 'Service')}
                   </h2>
                   <small style={{ color: 'var(--mut)' }}>
-                    Triggered: {latest.triggeredAt ? new Date(latest.triggeredAt).toLocaleString('en-IN') : '—'} · Status: <strong>{b.status}</strong> · Alerts: {alerts.length}
+                    {latest.triggeredAt ? new Date(latest.triggeredAt).toLocaleString('en-IN') : '—'} · {t('status')}: <strong>{b.status}</strong> · {alerts.length}
                   </small>
                 </div>
                 <span className="pill">{pro.city || cust.city || '—'}</span>
@@ -129,9 +129,9 @@ export default function AdminSos() {
 
               <div className="grid">
                 <div className="card" style={{ background: '#fff' }}>
-                  <strong style={{ display: 'block', marginBottom: 6, color: '#912018' }}>Customer Details</strong>
-                  <div><strong>Name:</strong> {cust.name || '—'}</div>
-                  <div><strong>Phone:</strong> {cust.phone || '—'}</div>
+                  <strong style={{ display: 'block', marginBottom: 6, color: '#912018' }}>{t('customerDetails')}</strong>
+                  <div><strong>{t('fullName')}:</strong> {cust.name || '—'}</div>
+                  <div><strong>{t('phone')}:</strong> {cust.phone || '—'}</div>
                   {cust.email && <div><small style={{ color: 'var(--mut)' }}>{cust.email}</small></div>}
                   {cust.phone && (
                     <a
@@ -139,25 +139,25 @@ export default function AdminSos() {
                       className="btn"
                       style={{ marginTop: 10, background: '#b42318', borderColor: '#b42318', color: '#fff', justifyContent: 'center' }}
                     >
-                      Call Customer ({cust.phone})
+                      {t('callCustomer')} ({cust.phone})
                     </a>
                   )}
                 </div>
 
                 <div className="card" style={{ background: '#fff' }}>
-                  <strong style={{ display: 'block', marginBottom: 6, color: 'var(--g-dark)' }}>Assigned Professional</strong>
-                  <div><strong>Name:</strong> {proUser.name || '—'}</div>
-                  <div><strong>Phone:</strong> {proUser.phone || '—'}</div>
+                  <strong style={{ display: 'block', marginBottom: 6, color: 'var(--g-dark)' }}>{t('assignedTechnician')}</strong>
+                  <div><strong>{t('fullName')}:</strong> {proUser.name || '—'}</div>
+                  <div><strong>{t('phone')}:</strong> {proUser.phone || '—'}</div>
                   <div><small style={{ color: 'var(--mut)' }}>{pro.categories?.join(', ') || '—'} · {pro.city || '—'}</small></div>
                   <div className="row" style={{ gap: 8, marginTop: 10 }}>
                     {proUser.phone && (
                       <a href={`tel:${proUser.phone}`} className="btn secondary">
-                        Call Pro ({proUser.phone})
+                        {t('callProfessional')} ({proUser.phone})
                       </a>
                     )}
                     {pro._id && (
                       <Link to={`/admin/professionals/${pro._id}`} className="btn ghost">
-                        View Pro Profile
+                        {t('viewArrow')}
                       </Link>
                     )}
                   </div>
@@ -165,15 +165,15 @@ export default function AdminSos() {
               </div>
 
               <div className="card" style={{ background: '#fff' }}>
-                <strong style={{ display: 'block', marginBottom: 6 }}>Exact Location & GPS</strong>
-                <div><strong>Service Address:</strong> {req.address || '—'}</div>
+                <strong style={{ display: 'block', marginBottom: 6 }}>{t('exactLocationGps')}</strong>
+                <div><strong>{t('serviceAddress')}:</strong> {req.address || '—'}</div>
                 <div>
-                  <strong>Customer SOS GPS:</strong>{' '}
-                  {gpsLat != null && gpsLng != null ? `${Number(gpsLat).toFixed(5)}, ${Number(gpsLng).toFixed(5)}` : 'Not shared'}
+                  <strong>GPS:</strong>{' '}
+                  {gpsLat != null && gpsLng != null ? `${Number(gpsLat).toFixed(5)}, ${Number(gpsLng).toFixed(5)}` : t('gpsNotCaptured')}
                 </div>
                 {proLive?.lat != null && proLive?.lng != null && (
                   <div>
-                    <strong>Technician Live GPS:</strong> {Number(proLive.lat).toFixed(5)}, {Number(proLive.lng).toFixed(5)}
+                    <strong>{t('proLiveGpsTitle')}:</strong> {Number(proLive.lat).toFixed(5)}, {Number(proLive.lng).toFixed(5)}
                   </div>
                 )}
                 <div className="row" style={{ gap: 8, marginTop: 10 }}>
@@ -184,21 +184,21 @@ export default function AdminSos() {
                       rel="noreferrer"
                       className="btn"
                     >
-                      Open Exact GPS on Google Maps ↗
+                      {t('openGoogleMaps')}
                     </a>
                   )}
                   <a href="tel:112" className="btn ghost" style={{ color: '#b42318', borderColor: '#f5c2c0' }}>
-                    Call Police (112)
+                    {t('callPolice112')}
                   </a>
                 </div>
               </div>
 
               {isResolved ? (
                 <div className="card" style={{ background: '#E6F4EE', borderColor: '#b7e1cd' }}>
-                  <strong style={{ color: '#165B43' }}>Resolved by {b.sosResolvedBy?.name || 'Admin/Manager'}</strong>
+                  <strong style={{ color: '#165B43' }}>{t('resolved')} · {b.sosResolvedBy?.name || 'Admin'}</strong>
                   <small style={{ display: 'block', color: '#112A22', marginTop: 2 }}>
                     {new Date(b.sosResolvedAt).toLocaleString('en-IN')}
-                    {b.sosResolutionNote ? ` · Note: ${b.sosResolutionNote}` : ''}
+                    {b.sosResolutionNote ? ` · ${b.sosResolutionNote}` : ''}
                   </small>
                 </div>
               ) : (
@@ -206,7 +206,7 @@ export default function AdminSos() {
                   <input
                     value={notes[b._id] || ''}
                     onChange={(e) => setNotes((prev) => ({ ...prev, [b._id]: e.target.value }))}
-                    placeholder="Resolution note (optional, e.g. Called customer, issue settled)"
+                    placeholder={t('notes')}
                     maxLength={300}
                     style={{ flex: 1, minWidth: 220 }}
                   />
@@ -216,7 +216,7 @@ export default function AdminSos() {
                     disabled={busyId === b._id}
                     onClick={() => resolveSos(b._id)}
                   >
-                    {busyId === b._id ? 'Resolving…' : 'Mark Resolved'}
+                    {busyId === b._id ? '…' : t('markResolved')}
                   </button>
                 </div>
               )}

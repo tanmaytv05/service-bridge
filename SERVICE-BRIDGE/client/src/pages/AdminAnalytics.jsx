@@ -34,7 +34,7 @@ export default function AdminAnalytics() {
     }
   };
 
-  if (!d) return <main className="wrap">{msg ? <p className="error">{msg}</p> : <p>Loading…</p>}</main>;
+  if (!d) return <main className="wrap">{msg ? <p className="error">{msg}</p> : <p>{t('loading')}</p>}</main>;
   const max = Math.max(1, ...d.daily.map((x) => x.n));
   const cards = [
     { l: t('roleCustomer'), v: d.customers, to: '/admin/dashboard?tab=customers' },
@@ -43,14 +43,14 @@ export default function AdminAnalytics() {
     { l: t('statusApproved'), v: d.professionals.approved || 0, to: '/admin/dashboard?tab=professionals&status=approved' },
     { l: t('requests'), v: d.requests, metric: 'requests' },
     { l: t('bookings'), v: sum(d.bookings), metric: 'bookings' },
-    { l: 'Active bookings', v: (d.bookings.CONFIRMED || 0) + (d.bookings.IN_PROGRESS || 0) + (d.bookings.COMPLETION_PENDING || 0), metric: 'active' },
+    { l: t('activeBookings'), v: (d.bookings.CONFIRMED || 0) + (d.bookings.IN_PROGRESS || 0) + (d.bookings.COMPLETION_PENDING || 0), metric: 'active' },
     { l: t('stCompleted'), v: d.bookings.COMPLETED || 0, metric: 'completed' },
     { l: t('stCancelled'), v: d.bookings.CANCELLED || 0, metric: 'cancelled' },
-    { l: 'Paid transactions', v: d.revenue.paidCount, to: '/admin/payments' },
-    { l: 'Gross collected', v: inr(d.revenue.grossPaise), to: '/admin/payments' },
+    { l: t('paidTransactions'), v: d.revenue.paidCount, to: '/admin/payments' },
+    { l: t('grossCollected'), v: inr(d.revenue.grossPaise), to: '/admin/payments' },
     { l: t('platformCommission'), v: inr(d.revenue.commissionPaise), to: '/admin/payments' },
-    { l: 'Open complaints', v: (d.complaints.OPEN || 0) + (d.complaints.UNDER_INVESTIGATION || 0), to: '/admin/complaints' },
-    { l: 'Average rating', v: d.rating.count ? `${d.rating.avg} (${d.rating.count})` : '–', metric: 'reviews' },
+    { l: t('openComplaints'), v: (d.complaints.OPEN || 0) + (d.complaints.UNDER_INVESTIGATION || 0), to: '/admin/complaints' },
+    { l: t('averageRating'), v: d.rating.count ? `${d.rating.avg} (${d.rating.count})` : '–', metric: 'reviews' },
   ];
 
   return (
@@ -78,7 +78,7 @@ export default function AdminAnalytics() {
             >
               <div className="row" style={{ justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
                 <small>{c.l}</small>
-                <small style={{ color: 'var(--g)', fontWeight: 700 }}>{c.to ? 'Open →' : 'View ↓'}</small>
+                <small style={{ color: 'var(--g)', fontWeight: 700 }}>{c.to ? t('openArrow') : t('viewDown')}</small>
               </div>
               <strong style={{ fontSize: 22 }}>{c.v}</strong>
             </button>

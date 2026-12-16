@@ -231,7 +231,7 @@ function Nav() {
                 {user.role === 'professional' && <Link to="/professional/reviews" style={linkStyle(pathname === '/professional/reviews')} onClick={close}>{t('reviews')}</Link>}
                 {(user.role === 'customer' || user.role === 'professional') && <Link to="/bookings" style={linkStyle(pathname === '/bookings')} onClick={close}>{t('bookings')}</Link>}
                 {(user.role === 'customer' || user.role === 'professional') && <Link to="/support" style={linkStyle(pathname === '/support')} onClick={close}>{t('customerCare')}</Link>}
-                {(user.role === 'admin' || user.role === 'district_manager' || user.role === 'professional') && <Link to="/messages" style={linkStyle(pathname === '/messages')} onClick={close}>Communication Box</Link>}
+                {(user.role === 'admin' || user.role === 'district_manager' || user.role === 'professional') && <Link to="/messages" style={linkStyle(pathname === '/messages')} onClick={close}>{t('commBox')}</Link>}
                 <Link to="/notifications" style={linkStyle(pathname === '/notifications')} onClick={close}>{t('notifications')}</Link>
                 <Link to="/profile" style={linkStyle(pathname === '/profile')} onClick={close}>{t('profile')}</Link>
                 <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--bd)', display: 'grid', gap: 8 }}>
@@ -258,18 +258,51 @@ function Nav() {
   );
 }
 
+function LoadingFallback() {
+  const { t } = useLang();
+  return <p className="center">{t('loading')}</p>;
+}
+
 function DashboardRedirect() {
   const { user, loading } = useAuth();
-  if (loading) return <p className="center">Loading…</p>;
+  const { t } = useLang();
+  if (loading) return <p className="center">{t('loading')}</p>;
   if (!user) return <Navigate to="/login" replace />;
   return <Navigate to={user.role === 'district_manager' ? '/manager/dashboard' : `/${user.role}/dashboard`} replace />;
 }
 
 function GuestOnly({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="center">Loading…</p>;
+  const { t } = useLang();
+  if (loading) return <p className="center">{t('loading')}</p>;
   if (user) return <Navigate to={user.role === 'district_manager' ? '/manager/dashboard' : `/${user.role}/dashboard`} replace />;
   return children;
+}
+
+function ErrorFallback() {
+  const { t } = useLang();
+  return (
+    <main className="wrap narrow">
+      <div className="card">
+        <h2>{t('somethingWentWrong')}</h2>
+        <p className="muted">{t('pageLoadError')}</p>
+        <button type="button" className="btn" onClick={() => window.location.reload()}>{t('refreshPage')}</button>
+      </div>
+    </main>
+  );
+}
+
+function NotFoundPage() {
+  const { t } = useLang();
+  return (
+    <main className="wrap narrow">
+      <div className="card">
+        <h2>{t('pageNotFound')}</h2>
+        <p className="muted">{t('pageNotFoundDesc')}</p>
+        <Link to="/" className="btn">{t('goHome')}</Link>
+      </div>
+    </main>
+  );
 }
 
 class RouteErrorBoundary extends Component {
@@ -282,15 +315,7 @@ class RouteErrorBoundary extends Component {
   }
   render() {
     if (this.state.hasError) {
-      return (
-        <main className="wrap narrow">
-          <div className="card">
-            <h2>Something went wrong</h2>
-            <p className="muted">A page resource failed to load. Please refresh to get the latest version.</p>
-            <button type="button" className="btn" onClick={() => window.location.reload()}>Refresh page</button>
-          </div>
-        </main>
-      );
+      return <ErrorFallback />;
     }
     return this.props.children;
   }
@@ -302,7 +327,7 @@ export default function App() {
       <OtpToast />
       <Nav />
       <RouteErrorBoundary>
-      <Suspense fallback={<p className="center">Loading…</p>}>
+      <Suspense fallback={<LoadingFallback />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/services/:slug" element={<ProtectedRoute><ServiceDetail /></ProtectedRoute>} />
@@ -345,7 +370,7 @@ export default function App() {
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute roles={['customer', 'professional']}><Support /></ProtectedRoute>} />
         <Route path="/messages" element={<ProtectedRoute roles={['admin', 'district_manager', 'professional']}><Messages /></ProtectedRoute>} />
-        <Route path="*" element={<main className="wrap narrow"><div className="card"><h2>Page not found</h2><p className="muted">The page you requested does not exist.</p><Link to="/" className="btn">Go Home</Link></div></main>} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
       </RouteErrorBoundary>

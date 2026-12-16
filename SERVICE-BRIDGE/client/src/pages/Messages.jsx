@@ -2,19 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { showAlertPopup } from '../utils/otpPopup.js';
 import '../phase2.css';
 
-const ROLE_LABEL = {
-  admin: 'Super Admin',
-  district_manager: 'District Manager',
-  professional: 'Professional',
-};
-
 export default function Messages() {
   const { user } = useAuth();
+  const { t } = useLang();
   const isInternal = user?.role === 'admin' || user?.role === 'district_manager';
-  const roleLabel = (r) => (!isInternal && (r === 'admin' || r === 'district_manager') ? 'ServiceBridge Support' : ROLE_LABEL[r] || r);
+  const roleLabelMap = {
+    admin: t('roleSuperAdmin'),
+    district_manager: t('roleDistrictManager'),
+    professional: t('professional'),
+  };
+  const roleLabel = (r) => (!isInternal && (r === 'admin' || r === 'district_manager') ? t('sbSupport') : roleLabelMap[r] || r);
 
   const [contacts, setContacts] = useState([]);
   const [broadcasts, setBroadcasts] = useState([]);
@@ -94,11 +95,11 @@ export default function Messages() {
   }
 
   async function clearAll() {
-    if (!window.confirm('Delete all your chat messages?')) return;
+    if (!window.confirm(t('confirmDeleteAllChat'))) return;
     try {
       await api.delete('/messages');
       setItems([]);
-      setMsg({ t: 'All chat messages deleted.', ok: true });
+      setMsg({ t: t('deleteAllChat'), ok: true });
     } catch (err) {
       setMsg({ t: errorText(err), ok: false });
     }
@@ -106,38 +107,34 @@ export default function Messages() {
 
   return (
     <main className="wrap">
-      <Link to="/dashboard">← Back to Dashboard</Link>
-      <h1>Communication Box</h1>
+      <Link to="/dashboard">{t('backToDashboard')}</Link>
+      <h1>{t('commBox')}</h1>
       <p style={{ color: 'var(--mut)', marginTop: 4 }}>
-        {user?.role === 'admin'
-          ? 'Message District Managers individually, select specific managers, or broadcast updates to all.'
-          : user?.role === 'district_manager'
-            ? `Message professionals in ${user.managedDistrict || 'your district'} (individually, selected checkpoints, or all) or contact Super Admin.`
-            : 'Message the ServiceBridge Support & Verification Desk directly.'}
+        {isInternal ? t('commBoxSubAdmin') : t('commBoxSubSupport')}
       </p>
 
       <section className="card" style={{ marginBottom: 20 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>Send a Message</h2>
+          <h2 style={{ margin: 0 }}>{t('sendAMessage')}</h2>
           {isInternal && contacts.length > 1 && (
             <button
               type="button"
               className="btn ghost"
               onClick={() => setMultiMode((v) => !v)}
             >
-              {multiMode ? 'Switch to Single / Broadcast' : 'Select Specific Recipients (Checkpoints)'}
+              {multiMode ? t('switchSingleBroadcast') : t('selectSpecificRecipients')}
             </button>
           )}
         </div>
         {msg.t && <p className={msg.ok ? 'success' : 'error'} role="alert">{msg.t}</p>}
         {contacts.length === 0 && broadcasts.length === 0 ? (
-          <p style={{ color: 'var(--mut)' }}>No contacts available right now.</p>
+          <p style={{ color: 'var(--mut)' }}>{t('noContactsAvailable')}</p>
         ) : (
           <form onSubmit={send} style={{ display: 'grid', gap: 10 }}>
             {multiMode ? (
               <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, border: '1px solid var(--bd)', background: 'var(--sf)' }}>
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>Select Recipients ({selectedIds.length} selected)</strong>
+                  <strong>{t('selectRecipients')} ({selectedIds.length} {t('selectedCount')})</strong>
                   <div className="row" style={{ gap: 6 }}>
                     <button
                       type="button"
@@ -145,7 +142,7 @@ export default function Messages() {
                       style={{ minHeight: 34, padding: '4px 10px', fontSize: 12 }}
                       onClick={() => setSelectedIds(filteredContacts.map((c) => c._id))}
                     >
-                      Select Visible
+                      {t('selectVisible')}
                     </button>
                     <button
                       type="button"
@@ -153,14 +150,14 @@ export default function Messages() {
                       style={{ minHeight: 34, padding: '4px 10px', fontSize: 12 }}
                       onClick={() => setSelectedIds([])}
                     >
-                      Clear
+                      {t('clear')}
                     </button>
                   </div>
                 </div>
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter by name or role..."
+                  placeholder={t('filterContactsPlaceholder')}
                 />
                 <div style={{ maxHeight: 200, overflowY: 'auto', display: 'grid', gap: 6 }}>
                   {filteredContacts.map((c) => (
@@ -175,26 +172,26 @@ export default function Messages() {
                       </span>
                     </label>
                   ))}
-                  {filteredContacts.length === 0 && <small style={{ color: 'var(--mut)' }}>No matching contacts.</small>}
+                  {filteredContacts.length === 0 && <small style={{ color: 'var(--mut)' }}>{t('noMatchingContacts')}</small>}
                 </div>
               </div>
             ) : (
               <label>
-                Recipient
+                {t('recipient')}
                 <select value={recipientId} onChange={(e) => setRecipientId(e.target.value)} required>
                   {broadcasts.map((b) => (
                     <option key={b.id} value={b.id}>{b.label}</option>
                   ))}
                   {contacts.map((c) => (
                     <option key={c._id} value={c._id}>
-                      {isInternal ? c.name : 'ServiceBridge Support'} ({roleLabel(c.role)}{isInternal && (c.managedDistrict || c.city) ? ` · ${c.managedDistrict || c.city}` : ''})
+                      {isInternal ? c.name : t('sbSupport')} ({roleLabel(c.role)}{isInternal && (c.managedDistrict || c.city) ? ` · ${c.managedDistrict || c.city}` : ''})
                     </option>
                   ))}
                 </select>
               </label>
             )}
             <label>
-              Message
+              {t('message')}
               <textarea
                 rows={3}
                 value={body}
@@ -202,27 +199,27 @@ export default function Messages() {
                 minLength={1}
                 maxLength={1000}
                 required
-                placeholder="Type your message here..."
+                placeholder={t('typeMessagePlaceholder')}
               />
             </label>
             <button type="submit" className="btn" disabled={busy || (multiMode ? selectedIds.length === 0 : !recipientId)}>
-              {busy ? 'Sending…' : multiMode ? `Send to ${selectedIds.length} Selected` : 'Send Message'}
+              {busy ? t('sending') : multiMode ? `${t('sendToSelected')} (${selectedIds.length})` : t('sendMessage')}
             </button>
           </form>
         )}
       </section>
 
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <h2 style={{ margin: 0 }}>Messages</h2>
+        <h2 style={{ margin: 0 }}>{t('messages')}</h2>
         {items.length > 0 && (
           <button type="button" className="btn ghost" style={{ color: '#b42318', borderColor: '#f5c2c0' }} onClick={clearAll}>
-            Delete All Chat
+            {t('deleteAllChat')}
           </button>
         )}
       </div>
 
       {items.length === 0 ? (
-        <p style={{ color: 'var(--mut)' }}>No messages yet.</p>
+        <p style={{ color: 'var(--mut)' }}>{t('noMessagesYet')}</p>
       ) : (
         <div className="grid">
           {items.map((m) => {
@@ -232,12 +229,12 @@ export default function Messages() {
               <div className="card" key={m._id} style={{ borderLeft: `4px solid ${isMine ? 'var(--g)' : '#0284c7'}` }}>
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong>
-                    {isMine ? `To: ${isInternal ? (peer?.name || 'User') : roleLabel(peer?.role)}` : `From: ${isInternal ? (peer?.name || 'User') : roleLabel(peer?.role)}`}{' '}
+                    {isMine ? `${t('toLabel')}: ${isInternal ? (peer?.name || t('unnamedAccount')) : roleLabel(peer?.role)}` : `${t('fromLabel')}: ${isInternal ? (peer?.name || t('unnamedAccount')) : roleLabel(peer?.role)}`}{' '}
                     <small style={{ color: 'var(--mut)' }}>({roleLabel(peer?.role)})</small>
                   </strong>
                   <small style={{ color: 'var(--mut)' }}>{new Date(m.createdAt).toLocaleString()}</small>
                 </div>
-                {m.isBroadcast && <small style={{ color: 'var(--g)', fontWeight: 600 }}>Group / Broadcast message</small>}
+                {m.isBroadcast && <small style={{ color: 'var(--g)', fontWeight: 600 }}>{t('groupBroadcastMsg')}</small>}
                 <p style={{ margin: '6px 0' }}>{m.body}</p>
                 <div className="row" style={{ gap: 8 }}>
                   {!isMine && peer?._id && (
@@ -246,7 +243,7 @@ export default function Messages() {
                       className="btn ghost"
                       onClick={() => { setMultiMode(false); setRecipientId(peer._id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                     >
-                      Reply
+                      {t('reply')}
                     </button>
                   )}
                   <button
@@ -255,7 +252,7 @@ export default function Messages() {
                     style={{ color: '#b42318', borderColor: '#f5c2c0' }}
                     onClick={() => deleteOne(m._id)}
                   >
-                    Delete
+                    {t('deleteBtn')}
                   </button>
                 </div>
               </div>

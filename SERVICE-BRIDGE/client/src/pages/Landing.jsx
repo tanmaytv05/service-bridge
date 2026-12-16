@@ -108,12 +108,12 @@ export default function Landing() {
         ['/admin/video', t('interviewTitle')],
         ['/admin/payments', t('paymentsPayouts')],
         ['/admin/analytics', t('analytics')],
-        ['/messages', 'Communication Box'],
+        ['/messages', t('commBox')],
       ]
     : [
         ['/manager', t('proManagement')],
-        ['/admin/map', 'District Service Map'],
-        ['/messages', 'Communication Box'],
+        ['/admin/map', t('districtMap')],
+        ['/messages', t('commBox')],
         ['/admin/video', t('interviewTitle')],
         ['/admin/complaints', t('complaints')],
       ];

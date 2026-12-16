@@ -1,57 +1,60 @@
 import { Link } from 'react-router-dom';
 import Brand from '../Brand.jsx';
-
-const PUBLIC_ROLES = [
-  {
-    key: 'customer',
-    title: 'Customer',
-    tag: 'Homeowners & Residents',
-    desc: 'Find trusted local professionals for home repairs and services.',
-    features: [
-      'Book local services',
-      'Compare professional quotations',
-      'Track bookings & verify visits with OTP',
-      'Make payments, submit reviews & complaints',
-    ],
-    loginTo: '/login/customer',
-    loginLabel: 'Customer Login',
-    signupTo: '/register?role=customer',
-    signupLabel: 'Customer Sign Up',
-    accent: '#165B43',
-    soft: '#E6F4EE',
-    icon: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
-  },
-  {
-    key: 'professional',
-    title: 'Professional',
-    tag: 'Service Providers',
-    desc: 'Grow your local service business with verified customer requests.',
-    features: [
-      'Register & complete verification',
-      'Receive nearby service requests',
-      'Send quotations & manage bookings',
-      'Track earnings and payouts',
-    ],
-    loginTo: '/login/professional',
-    loginLabel: 'Professional Login',
-    signupTo: '/register?role=professional',
-    signupLabel: 'Professional Sign Up',
-    accent: '#0f766e',
-    soft: '#e6f6f4',
-    icon: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
-  },
-];
+import { useLang } from '../i18n/LanguageContext.jsx';
 
 export default function RoleSelectLogin() {
+  const { t } = useLang();
+
+  const PUBLIC_ROLES = [
+    {
+      key: 'customer',
+      title: t('customer'),
+      tag: t('customerRoleTag'),
+      desc: t('customerRoleDesc'),
+      features: [
+        t('custFeat1'),
+        t('custFeat2'),
+        t('custFeat3'),
+        t('custFeat4'),
+      ],
+      loginTo: '/login/customer',
+      loginLabel: t('customerLoginBtn'),
+      signupTo: '/register?role=customer',
+      signupLabel: t('customerSignupBtn'),
+      accent: '#165B43',
+      soft: '#E6F4EE',
+      icon: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+    },
+    {
+      key: 'professional',
+      title: t('professional'),
+      tag: t('proRoleTag'),
+      desc: t('proRoleDesc'),
+      features: [
+        t('proFeat1'),
+        t('proFeat2'),
+        t('proFeat3'),
+        t('proFeat4'),
+      ],
+      loginTo: '/login/professional',
+      loginLabel: t('proLoginBtn'),
+      signupTo: '/register?role=professional',
+      signupLabel: t('proSignupBtn'),
+      accent: '#0f766e',
+      soft: '#e6f6f4',
+      icon: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
+    },
+  ];
+
   return (
     <main className="role-select-shell">
       <div className="role-select-head">
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
           <Brand />
         </div>
-        <span className="pill">Welcome to ServiceBridge</span>
-        <h1>Choose how you want to sign in</h1>
-        <p>Select your account type to continue to your ServiceBridge portal.</p>
+        <span className="pill">{t('welcomeTitle')}</span>
+        <h1>{t('chooseSignIn')}</h1>
+        <p>{t('selectAccountType')}</p>
       </div>
 
       <section className="role-grid role-grid-two" aria-label="Public login options">

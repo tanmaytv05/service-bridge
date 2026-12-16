@@ -60,19 +60,19 @@ export default function AdminMap() {
     return CITIES.Shivamogga;
   }, [isSuperAdmin, city, user?.managedDistrict, mappedItems]);
 
-  const districtLabel = isSuperAdmin ? (city || 'All Districts') : (user?.managedDistrict || 'Assigned District');
+  const districtLabel = isSuperAdmin ? (city || t('allDistricts')) : (user?.managedDistrict || t('assignedDistrictLabel'));
 
   return (
     <main className="wrap">
       <Link to={isSuperAdmin ? '/admin' : '/manager'}>{t('backToVerification')}</Link>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
         <div>
-          <h1 style={{ marginBottom: 4 }}>District Service Map</h1>
+          <h1 style={{ marginBottom: 4 }}>{t('districtMap')}</h1>
           <p style={{ margin: 0, color: 'var(--mut)' }}>
-            View professionals plotted across <strong>{districtLabel}</strong>.
+            {t('districtMapSub')} <strong>{districtLabel}</strong>.
           </p>
         </div>
-        <span className="pill">{mappedItems.length} pinned · {filtered.length} total</span>
+        <span className="pill">{mappedItems.length} {t('pinnedCount')} · {filtered.length} {t('totalCount')}</span>
       </div>
 
       {msg && <p className="error" role="alert">{msg}</p>}
@@ -80,27 +80,27 @@ export default function AdminMap() {
       <div className="row" style={{ margin: '14px 0', gap: 10 }}>
         {isSuperAdmin && (
           <label style={{ minWidth: 170 }}>
-            City
+            {t('city')}
             <select value={city} onChange={(e) => setCity(e.target.value)}>
-              <option value="">All cities</option>
+              <option value="">{t('allCities')}</option>
               {Object.keys(CITIES).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
         )}
         <label style={{ minWidth: 170 }}>
-          Status
+          {t('status')}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All active</option>
-            <option value="approved">Approved</option>
-            <option value="under_review">Under review</option>
-            <option value="pending">Pending</option>
-            <option value="suspended">Suspended</option>
+            <option value="">{t('allActive')}</option>
+            <option value="approved">{t('approved')}</option>
+            <option value="under_review">{t('underReview')}</option>
+            <option value="pending">{t('pending')}</option>
+            <option value="suspended">{t('suspended')}</option>
           </select>
         </label>
         <label style={{ minWidth: 190 }}>
-          Service Category
+          {t('serviceCategory')}
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">All categories</option>
+            <option value="">{t('allCategories')}</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
@@ -108,9 +108,9 @@ export default function AdminMap() {
 
       <MapView center={center} centerLabel={districtLabel} items={mappedItems} />
 
-      <h2 style={{ marginTop: 22 }}>Professionals in {districtLabel}</h2>
+      <h2 style={{ marginTop: 22 }}>{t('professionalsIn')} {districtLabel}</h2>
       {filtered.length === 0 ? (
-        <p style={{ color: 'var(--mut)' }}>No professionals found for the selected filters.</p>
+        <p style={{ color: 'var(--mut)' }}>{t('noProsMapFilter')}</p>
       ) : (
         <div className="grid">
           {filtered.map((p) => {
@@ -118,17 +118,17 @@ export default function AdminMap() {
             return (
               <div className="card" key={p._id}>
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>{p.userId?.name || 'Unnamed account'}</strong>
+                  <strong>{p.userId?.name || t('unnamedAccount')}</strong>
                   <span className={`badge ${p.status}`}>{p.status.replace('_', ' ')}</span>
                 </div>
                 <small>{(p.categories || []).join(', ')} · {p.city}</small>
-                <small>Availability: <strong>{p.availability || 'available'}</strong> · {p.experienceYears || 0} yrs exp</small>
-                {p.userId?.phone && <small>Phone: {p.userId.phone}</small>}
-                {p.serviceAreas?.length > 0 && <small>Areas: {p.serviceAreas.join(', ')}</small>}
+                <small>{t('availability')}: <strong>{p.availability || 'available'}</strong> · {p.experienceYears || 0} {t('yearsExp')}</small>
+                {p.userId?.phone && <small>{t('phone')}: {p.userId.phone}</small>}
+                {p.serviceAreas?.length > 0 && <small>{t('serviceAreas')}: {p.serviceAreas.join(', ')}</small>}
                 <small style={{ color: hasCoords ? 'var(--g)' : 'var(--mut)' }}>
                   {hasCoords
-                    ? `GPS pinned (${p.location.coordinates[1].toFixed(4)}, ${p.location.coordinates[0].toFixed(4)})`
-                    : 'GPS location not set by professional yet'}
+                    ? `${t('gpsPinned')} (${p.location.coordinates[1].toFixed(4)}, ${p.location.coordinates[0].toFixed(4)})`
+                    : t('gpsNotSetPro')}
                 </small>
               </div>
             );
