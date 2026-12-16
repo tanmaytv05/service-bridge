@@ -36,6 +36,18 @@ router.get('/', asyncHandler(async (req, res) => {
 
 router.get('/details', asyncHandler(async (req, res) => {
   const metric = String(req.query.metric || '');
+  if (metric === 'customers') {
+    const items = await User.find({ role: 'customer' }).sort({ createdAt: -1 }).limit(100)
+      .select('name email phone city status createdAt');
+    return res.json({ success: true, data: { metric, items } });
+  }
+  if (['professionals', 'under_review', 'approved'].includes(metric)) {
+    const filter = metric === 'professionals' ? {} : { status: metric };
+    const items = await Professional.find(filter).sort({ createdAt: -1 }).limit(100)
+      .populate('userId', 'name email phone status')
+      .select('city categories experienceYears availability status createdAt');
+    return res.json({ success: true, data: { metric, items } });
+  }
   if (metric === 'requests') {
     const items = await ServiceRequest.find().sort({ createdAt: -1 }).limit(50)
       .populate('customerId', 'name phone')

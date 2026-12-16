@@ -37,10 +37,10 @@ export default function AdminAnalytics() {
   if (!d) return <main className="wrap">{msg ? <p className="error">{msg}</p> : <p>{t('loading')}</p>}</main>;
   const max = Math.max(1, ...d.daily.map((x) => x.n));
   const cards = [
-    { l: t('roleCustomer'), v: d.customers, to: '/admin/dashboard?tab=customers' },
-    { l: t('professionals'), v: sum(d.professionals), to: '/admin/dashboard?tab=professionals&status=approved' },
-    { l: t('statusUnderReview'), v: d.professionals.under_review || 0, to: '/admin/dashboard?tab=professionals&status=under_review' },
-    { l: t('statusApproved'), v: d.professionals.approved || 0, to: '/admin/dashboard?tab=professionals&status=approved' },
+    { l: t('roleCustomer'), v: d.customers, to: '/admin/analytics/customers' },
+    { l: t('professionals'), v: sum(d.professionals), to: '/admin/analytics/professionals' },
+    { l: t('statusUnderReview'), v: d.professionals.under_review || 0, to: '/admin/analytics/under_review' },
+    { l: t('statusApproved'), v: d.professionals.approved || 0, to: '/admin/analytics/approved' },
     { l: t('requests'), v: d.requests, metric: 'requests' },
     { l: t('bookings'), v: sum(d.bookings), metric: 'bookings' },
     { l: t('activeBookings'), v: (d.bookings.CONFIRMED || 0) + (d.bookings.IN_PROGRESS || 0) + (d.bookings.COMPLETION_PENDING || 0), metric: 'active' },

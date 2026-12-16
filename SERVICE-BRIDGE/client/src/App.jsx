@@ -31,6 +31,7 @@ const AdminVideo = lazy(() => import('./pages/AdminVideo.jsx'));
 const ProfessionalReviews = lazy(() => import('./pages/ProfessionalReviews.jsx'));
 const AdminComplaints = lazy(() => import('./pages/AdminComplaints.jsx'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics.jsx'));
+const AdminAnalyticsDetail = lazy(() => import('./pages/AdminAnalyticsDetail.jsx'));
 const AdminDistrictManagers = lazy(() => import('./pages/AdminDistrictManagers.jsx'));
 const AdminMap = lazy(() => import('./pages/AdminMap.jsx'));
 const Notifications = lazy(() => import('./pages/Notifications.jsx'));
@@ -366,6 +367,7 @@ export default function App() {
         <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminComplaints /></ProtectedRoute>} />
         <Route path="/admin/sos" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminSos /></ProtectedRoute>} />
         <Route path="/admin/analytics" element={<ProtectedRoute roles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
+        <Route path="/admin/analytics/:metric" element={<ProtectedRoute roles={['admin']}><AdminAnalyticsDetail /></ProtectedRoute>} />
         <Route path="/admin/map" element={<ProtectedRoute roles={['admin', 'district_manager']}><AdminMap /></ProtectedRoute>} />
         <Route path="/bookings" element={<ProtectedRoute roles={['customer', 'professional']}><Bookings /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute roles={['customer', 'professional']}><Support /></ProtectedRoute>} />
