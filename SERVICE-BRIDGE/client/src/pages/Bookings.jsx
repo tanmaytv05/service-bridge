@@ -226,12 +226,20 @@ function BookingCard({ b, role, reload }) {
           {sharingGps ? t('stopLiveGps') : t('shareLiveGps')}
         </button>
       )}
-      {role === 'customer' && b.status === 'CONFIRMED' && <small>When the professional arrives, check that it is the person you booked, then share the arrival OTP.</small>}
-      {role === 'customer' && kind && <button className="btn" onClick={generate}>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}</button>}
-      {role === 'customer' && otp && <div><span style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{otp}</span><br /><small>Valid for 10 minutes. Share it only with the professional at your door.</small></div>}
-      {role === 'customer' && b.status === 'IN_PROGRESS' && <small>Work in progress.</small>}
+      {role === 'customer' && b.status === 'CONFIRMED' && !b.sosAlerts?.length && <small>When the professional arrives, check that it is the person you booked, then share the arrival OTP.</small>}
+      {b.sosAlerts?.length > 0 && !b.sosResolvedAt && (
+        <div className="card" style={{ background: '#fef2f2', borderColor: '#f5c2c0', color: '#912018', padding: 10 }}>
+          <strong>SOS emergency active</strong>
+          <small style={{ display: 'block', marginTop: 2 }}>
+            Arrival and completion OTPs are paused until Admin or District Manager resolves this SOS alert.
+          </small>
+        </div>
+      )}
+      {role === 'customer' && kind && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <button className="btn" onClick={generate}>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}</button>}
+      {role === 'customer' && otp && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <div><span style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{otp}</span><br /><small>Valid for 10 minutes. Share it only with the professional at your door.</small></div>}
+      {role === 'customer' && b.status === 'IN_PROGRESS' && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <small>Work in progress.</small>}
 
-      {role === 'professional' && kind && (
+      {role === 'professional' && kind && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && (
         <form onSubmit={(e) => { e.preventDefault(); act(() => api.post(`/otp/${b._id}/${kind}/verify`, { otp: entry }), kind === 'arrival' ? 'Verified. Work started.' : 'Job completed.').then(() => setEntry('')); }} style={{ display: 'grid', gap: 8 }}>
           <label>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}<input inputMode="numeric" maxLength={6} value={entry} onChange={(e) => setEntry(e.target.value)} required /></label>
           <button className="btn">{kind === 'arrival' ? t('verifyStartWork') : t('verifyCompleteJob')}</button>
@@ -261,8 +269,8 @@ function BookingCard({ b, role, reload }) {
       {role === 'professional' && ['IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && b.paymentStatus === 'UNPAID' && (
         <ExtraPartForm b={b} reload={reload} />
       )}
-      {role === 'professional' && b.status === 'IN_PROGRESS' && <button className="btn" onClick={() => act(() => api.post(`/bookings/${b._id}/ready`))}>{t('markWorkFinished')}</button>}
-      {role === 'professional' && b.status === 'COMPLETION_PENDING' && <small>Ask the customer to confirm the work and read out the completion OTP.</small>}
+      {role === 'professional' && b.status === 'IN_PROGRESS' && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <button className="btn" onClick={() => act(() => api.post(`/bookings/${b._id}/ready`))}>{t('markWorkFinished')}</button>}
+      {role === 'professional' && b.status === 'COMPLETION_PENDING' && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <small>Ask the customer to confirm the work and read out the completion OTP.</small>}
 
       {b.status === 'COMPLETED' && <span className={`badge ${b.paymentStatus === 'UNPAID' ? 'pending' : ''}`}>{t('paymentLabel')}: {b.paymentStatus}</span>}
       {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'UNPAID' && (

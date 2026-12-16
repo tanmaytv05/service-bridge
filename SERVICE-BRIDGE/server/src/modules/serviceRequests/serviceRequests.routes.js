@@ -19,18 +19,32 @@ const SERVICE_CITIES = [
 const SERVICE_CITY_RADIUS_KM = 30;
 const isInsideServiceCity = (lat, lng) => SERVICE_CITIES.some((c) => haversineKm([lng, lat], [c.lng, c.lat]) <= SERVICE_CITY_RADIUS_KM);
 
-const today = () => new Date().toISOString().slice(0, 10);
+const istDate = () => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(new Date());
+const istTime = () => new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
+}).format(new Date());
+
 const createSchema = z.object({
   category: z.string().trim().min(1),
   description: z.string().trim().min(10, 'Describe the problem in at least 10 characters').max(1000),
   address: z.string().trim().min(5).max(300),
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => d >= today(), 'Date cannot be in the past'),
+  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => d >= istDate(), 'Date cannot be in the past'),
   preferredTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM'),
   urgency: z.enum(['normal', 'urgent', 'emergency']).default('normal'),
   instructions: z.string().trim().max(500).optional(),
   photoData: z.string().max(350000).refine((v) => !v || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v), 'Upload a valid PNG, JPEG, or WebP photo').optional().default(''),
+}).superRefine((val, ctx) => {
+  if (val.preferredDate === istDate() && val.preferredTime < istTime()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['preferredTime'],
+      message: 'Time cannot be in the past for today. Select present or upcoming time.',
+    });
+  }
 });
 
 const router = Router();

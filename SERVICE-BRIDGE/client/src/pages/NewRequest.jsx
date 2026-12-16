@@ -38,12 +38,14 @@ export default function NewRequest() {
   const initDesc = initService
     ? `${initService}${initPrice ? ` (Catalog price: ₹${initPrice})` : ''}`
     : '';
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const [cats, setCats] = useState([]);
   const [city, setCity] = useState('Shivamogga');
   const [gps, setGps] = useState(null);
   const [outOfArea, setOutOfArea] = useState(false);
-  const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '', photoData: '' });
+  const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: nowTime, urgency: 'normal', instructions: '', photoData: '' });
   const [error, setError] = useState('');
   const [locBusy, setLocBusy] = useState(false);
   const [askLoc, setAskLoc] = useState(false);
@@ -173,6 +175,13 @@ export default function NewRequest() {
       setError(OUT_OF_AREA_MSG);
       return;
     }
+    const cur = new Date();
+    const curDate = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+    const curTime = `${String(cur.getHours()).padStart(2, '0')}:${String(cur.getMinutes()).padStart(2, '0')}`;
+    if (f.preferredDate < curDate || (f.preferredDate === curDate && f.preferredTime < curTime)) {
+      setError('Time cannot be in the past. Select the current time or a future time.');
+      return;
+    }
     const pos = gps || CITIES[city];
     try { await api.post('/service-requests', { ...f, ...pos }); nav('/customer/requests'); }
     catch (err) { setError(errorText(err)); }
@@ -198,7 +207,7 @@ export default function NewRequest() {
         <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); setOutOfArea(false); setError(''); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
         <button type="button" className="btn ghost" disabled={locBusy} onClick={fetchGpsLocation}>{locBusy ? t('searching') : t('useMyLocation')}</button>
         <label>{t('preferredDate')}<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
-        <label>{t('preferredTime')}<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
+        <label>{t('preferredTime')}<input type="time" min={f.preferredDate === today ? nowTime : undefined} value={f.preferredTime} onChange={set('preferredTime')} required /></label>
         <label>{t('urgency')}<select value={f.urgency} onChange={set('urgency')}><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>
         <label>{t('extraInstructions')}<input value={f.instructions} onChange={set('instructions')} /></label>
 

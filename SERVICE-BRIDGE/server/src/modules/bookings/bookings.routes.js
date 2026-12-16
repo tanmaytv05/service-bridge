@@ -104,11 +104,16 @@ router.post('/:id/cancel', authorize('customer', 'professional'), validate(z.obj
 
 router.post('/:id/ready', authorize('professional'), asyncHandler(async (req, res) => {
   const pro = await Professional.findOne({ userId: req.user._id });
-  const booking = pro && (await Booking.findOneAndUpdate(
+  const existing = pro && (await Booking.findOne({ _id: req.params.id, professionalId: pro._id }));
+  if (!existing) throw new ApiError(404, 'Booking not found');
+  if (existing.sosAlerts?.length > 0 && !existing.sosResolvedAt) {
+    throw new ApiError(409, 'Booking is paused due to an active SOS alert. Wait for Admin/Manager resolution.');
+  }
+  const booking = await Booking.findOneAndUpdate(
     { _id: req.params.id, professionalId: pro._id, status: 'IN_PROGRESS' },
     { status: 'COMPLETION_PENDING', $push: { history: { status: 'COMPLETION_PENDING', by: req.user._id } } },
     { returnDocument: 'after' }
-  ));
+  );
   if (!booking) throw new ApiError(409, 'Only a booking in progress can be marked ready for completion');
   await notify(booking.customerId, { type: 'booking', title: 'Work finished', body: 'Confirm the work and get the completion OTP.', link: '/bookings' });
   res.json({ success: true, data: { booking } });

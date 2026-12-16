@@ -42,6 +42,7 @@ router.post('/:id/:kind/generate', authorize('customer'), limiter, asyncHandler(
   if (!cfg) throw new ApiError(404, 'Unknown OTP type');
   const b = await Booking.findOne({ _id: req.params.id, customerId: req.user._id });
   if (!b) throw new ApiError(404, 'Booking not found');
+  if (b.sosAlerts?.length > 0 && !b.sosResolvedAt) throw new ApiError(409, 'Booking is paused due to an active SOS alert. Wait for Admin/Manager resolution.');
   if (b.status !== cfg.from) throw new ApiError(409, `This OTP is only available when the booking is ${cfg.from}`);
   if (env.nodeEnv === 'production' && !smsEnabled() && !emailEnabled() && !env.demoOtpEcho) {
     throw new ApiError(503, 'OTP delivery is not configured. Add MSG91 or SMTP credentials, or enable DEMO_OTP_ECHO.');
@@ -81,6 +82,7 @@ router.post('/:id/:kind/verify', authorize('professional'), limiter, validate(z.
   const pro = await Professional.findOne({ userId: req.user._id });
   const b = pro && (await Booking.findOne({ _id: req.params.id, professionalId: pro._id }));
   if (!b) throw new ApiError(404, 'Booking not found');
+  if (b.sosAlerts?.length > 0 && !b.sosResolvedAt) throw new ApiError(409, 'Booking is paused due to an active SOS alert. Wait for Admin/Manager resolution.');
   if (b.status !== cfg.from) throw new ApiError(409, `Booking must be ${cfg.from} for this step`);
 
   const rec = await OTPVerification.findOne({ bookingId: b._id, type: cfg.type, usedAt: null, invalidatedAt: null }).sort({ createdAt: -1 });
