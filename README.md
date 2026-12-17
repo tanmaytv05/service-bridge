@@ -2,7 +2,7 @@
 
 ServiceBridge is a full-stack MERN (MongoDB, Express.js, React 18, Node.js) Progressive Web Application (PWA) for connecting customers who need home services with verified nearby professionals in **Shivamogga, Davangere, Hubli, and Bengaluru**. Customers describe a job and compare quotations; approved professionals within a **15 km** radius discover eligible requests and submit prices; **District Managers** handle city-scoped onboarding and support; and the **Super Admin** oversees platform-wide categories, commissions, payouts, and analytics.
 
-> **Project status:** Implemented 5th-semester B.E. (CSE) prototype with automated backend tests (`5/5` passing), live cloud deployment support, and Razorpay test-mode integration. Review [Limitations and future work](#limitations-and-future-work) before commercial launch.
+> **Project status:** Implemented 5th-semester B.E. (CSE) prototype with automated backend tests (`7/7` passing), live cloud deployment support, and Razorpay test-mode integration. Review [Limitations and future work](#limitations-and-future-work) before commercial launch.
 
 ## Contents
 
@@ -34,9 +34,9 @@ The application also includes administrator workflows for professional review, s
 
 - Register, sign in, and use a role-protected customer dashboard.
 - Browse active service categories and search for approved nearby professionals using location, category, experience, and rating filters.
-- Create, view, and cancel open service requests in active service cities (**Shivamogga, Davangere, Hubli, Bengaluru**; out-of-area GPS requests are blocked with a clear notice). Requests include a description, address, coordinates, preferred date and time, urgency, and optional instructions/photo.
+- Create, view, and cancel open service requests in active service cities (**Shivamogga, Davangere, Hubli, Bengaluru**; out-of-area GPS requests are blocked with a clear notice, and requests for today enforce present or upcoming times). Requests include a description, address, coordinates, preferred date and time, urgency, and optional instructions/photo.
 - Review quotations and professional summaries, then accept a quotation to create a booking. The request and accepted quotation are protected against multiple acceptances and double-booked slots.
-- View bookings, preview the assigned professional's live-captured photo, confirm arrival and job completion using 6-digit OTPs, approve or reject mid-job extra parts/material charges, trigger **In-App SOS** (`112` + emergency SMS + live GPS alert to District Manager and Super Admin), pay via Razorpay, request refunds, submit reviews, and file complaints or Customer Care tickets (`/support`).
+- View bookings, preview the assigned professional's live-captured photo, confirm arrival and job completion using 6-digit OTPs, approve or reject mid-job extra parts/material charges, trigger **In-App SOS** (`112` + emergency SMS + live GPS alert to District Manager and Super Admin, which automatically pauses Arrival/Completion OTPs and work completion until resolved), pay via Razorpay, request refunds, submit reviews, and file complaints or Customer Care tickets (`/support`).
 - Switch the entire interface between **English, Kannada (`ಕನ್ನಡ`), and Hindi (`हिन्दी`)** from the header language selector.
 - View notifications, enable browser push notifications where configured, and view a referral code and referral status.
 
@@ -86,6 +86,7 @@ client/
   public/                  PWA manifest, service worker, and static assets
   src/
     components/            Shared UI components
+    i18n/                  English, Kannada, and Hindi translation dictionaries
     pages/                 Customer, professional, and administrator screens
     App.jsx                Client route configuration
     api.js                 API client configuration
@@ -224,7 +225,7 @@ Mongoose connects to the database named in `MONGO_URI`. Ensure that the database
 | `/manager/dashboard` (`/manager`) | District Manager | District-scoped operations dashboard |
 | `/admin/dashboard` (`/admin`) | Admin | Super Admin dashboard |
 | `/admin/professionals/new`, `/admin/professionals/:id`, `/admin/map`, `/admin/video`, `/admin/complaints`, `/admin/sos` | Admin or Manager | District-scoped onboarding, map, WebRTC interviews, complaints, and SOS Emergency Alerts |
-| `/admin/categories`, `/admin/district-managers`, `/admin/payments`, `/admin/analytics` | Admin | Platform-wide categories, manager accounts, payments, and analytics |
+| `/admin/categories`, `/admin/district-managers`, `/admin/payments`, `/admin/analytics`, `/admin/analytics/:metric` | Admin | Platform-wide categories, manager accounts, payments, analytics, and dedicated drill-down views |
 
 Unknown client paths display a not-found message.
 
@@ -309,10 +310,10 @@ Deployment is guidance only; no provider-specific configuration has been verifie
 
 Developed as a 5th-Semester B.E. (Computer Science & Engineering) Mini Project at **PES Institute of Technology and Management, Shivamogga** (VTU, Belagavi) under the guidance of **Ms. Suchitra H. L.**:
 
-- **Sai Chinmay R**
+- **Sai Chinmay R** (`4PM24CS126`)
 - **Siddalingesh Karadi** (`4PM24CS148`)
 - **Tanmay** (`4PM24CS160`)
-- **Vinutha S N**
+- **Vinutha S N** (`4PM24CS181`)
 
 Contributions should follow the existing client/server separation and feature-module layout, keep credentials and real identity data out of commits, and verify both `client` (`npm run build`) and `server` (`npm test`) before pushing.
 
