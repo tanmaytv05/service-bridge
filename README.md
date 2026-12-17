@@ -51,7 +51,7 @@ The application also includes administrator workflows for professional review, s
 
 - Scoped strictly to their assigned district/city (`managedDistrict`) via backend RBAC.
 - Review pending professional applicants, inspect Aadhaar/document checks, request document updates, conduct live WebRTC video interviews, approve/reject/suspend applicants, add verified professionals directly in their district, and view the district-scoped **Customers** directory.
-- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), and manage district **SOS Emergency Alerts** (`/admin/sos`) with a 5-second Red Alert siren, 1-tap calling, exact GPS links, **Mark Resolved** tracking, and collapsible single-line rows for resolved alerts.
+- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), receive automatic SLA escalation alerts if an open request has 0 quotations for >2 hours (30 min for urgent/emergency), and manage district **SOS Emergency Alerts** (`/admin/sos`) with a 5-second Red Alert siren, 1-tap calling, exact GPS links, **Mark Resolved** tracking, and collapsible single-line rows for resolved alerts.
 - Cannot remove/delete professionals, appoint/remove District Managers, or access platform-wide categories, commissions, payments, payouts, or analytics.
 
 ### Super Administrator (`/internal/admin/login`)

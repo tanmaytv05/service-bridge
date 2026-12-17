@@ -17,7 +17,18 @@ const SERVICE_CITIES = [
   { name: 'Bengaluru', lat: 12.9716, lng: 77.5946 },
 ];
 const SERVICE_CITY_RADIUS_KM = 30;
-const isInsideServiceCity = (lat, lng) => SERVICE_CITIES.some((c) => haversineKm([lng, lat], [c.lng, c.lat]) <= SERVICE_CITY_RADIUS_KM);
+const findServiceCity = (lat, lng) => {
+  let best = null;
+  let bestDist = Infinity;
+  for (const c of SERVICE_CITIES) {
+    const d = haversineKm([lng, lat], [c.lng, c.lat]);
+    if (d <= SERVICE_CITY_RADIUS_KM && d < bestDist) {
+      bestDist = d;
+      best = c.name;
+    }
+  }
+  return best;
+};
 
 const istDate = () => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -53,10 +64,11 @@ router.use(protect);
 router.post('/', authorize('customer'), validate(createSchema), asyncHandler(async (req, res) => {
   const { lat, lng, ...rest } = req.body;
   if (!(await ServiceCategory.exists({ slug: rest.category, isActive: true }))) throw new ApiError(400, 'Invalid category');
-  if (!isInsideServiceCity(lat, lng)) {
+  const matchedCity = findServiceCity(lat, lng);
+  if (!matchedCity) {
     throw new ApiError(400, 'ServiceBridge is not yet available in your area. Currently, we only operate in Shivamogga, Davangere, Hubli, and Bengaluru.');
   }
-  const item = await ServiceRequest.create({ ...rest, customerId: req.user._id, location: { type: 'Point', coordinates: [lng, lat] } });
+  const item = await ServiceRequest.create({ ...rest, city: matchedCity, customerId: req.user._id, location: { type: 'Point', coordinates: [lng, lat] } });
   res.status(201).json({ success: true, data: { item } });
 }));
 
