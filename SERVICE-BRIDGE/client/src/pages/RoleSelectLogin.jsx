@@ -72,7 +72,7 @@ export default function RoleSelectLogin() {
               </div>
               <div style={{ marginTop: 14 }}>
                 <span className="role-card-tag">{r.tag}</span>
-                <h2>{r.title}</h2>
+                <h2 style={{ textTransform: 'capitalize' }}>{r.title}</h2>
                 <p>{r.desc}</p>
               </div>
               <ul className="role-card-list">

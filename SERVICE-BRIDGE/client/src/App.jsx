@@ -130,7 +130,7 @@ function Nav() {
         <div className="row" style={{ gap: 10 }}>
           <button
             type="button"
-            className="btn ghost"
+            className="btn ghost nav-menu-btn"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
             style={{ width: 44, height: 44, minWidth: 44, padding: 0, justifyContent: 'center' }}
@@ -152,6 +152,7 @@ function Nav() {
             </nav>
           )}
           <select
+            className="nav-lang-select"
             aria-label="Language"
             value={lang}
             onChange={(e) => setLang(e.target.value)}

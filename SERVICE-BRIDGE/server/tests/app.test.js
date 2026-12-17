@@ -277,7 +277,7 @@ describe('ServiceBridge Core API & RBAC', () => {
     assert.equal(approvePart.status, 200);
     assert.equal(approvePart.data?.data?.booking?.amountPaise, 75000);
 
-    // In-App SOS Emergency Alert during IN_PROGRESS booking
+    // In-App SOS Emergency Alert during IN_PROGRESS booking pauses OTP & ready until resolved
     const sosRes = await req(
       'POST',
       `/bookings/${bookingId}/sos`,
@@ -286,6 +286,24 @@ describe('ServiceBridge Core API & RBAC', () => {
     );
     assert.equal(sosRes.status, 201);
     assert.equal(sosRes.data?.data?.alertCount, 1);
+
+    const pausedReady = await req('POST', `/bookings/${bookingId}/ready`, null, proToken);
+    assert.equal(pausedReady.status, 409);
+
+    const sosAdminEmail = `flow_admin_${suffix}@example.com`;
+    createdEmails.push(sosAdminEmail);
+    const sosAdmin = await User.create({
+      name: 'Flow Admin',
+      email: sosAdminEmail,
+      phone: `7${String(suffix).slice(-9)}`,
+      password: 'Password123',
+      role: 'admin',
+      city: 'Shivamogga',
+      sessionTokenId: `flow-admin-${suffix}`,
+    });
+    const sosAdminToken = jwt.sign({ id: sosAdmin._id, sid: sosAdmin.sessionTokenId }, env.jwtSecret, { expiresIn: '1h' });
+    const resolveSosRes = await req('PATCH', `/admin/sos/${bookingId}/resolve`, { note: 'Verified safe' }, sosAdminToken);
+    assert.equal(resolveSosRes.status, 200);
 
     const readyRes = await req('POST', `/bookings/${bookingId}/ready`, null, proToken);
     assert.equal(readyRes.status, 200);

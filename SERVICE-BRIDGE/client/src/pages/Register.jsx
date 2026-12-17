@@ -124,7 +124,7 @@ export default function Register() {
           </div>
         </label>
         <small>Use at least 8 characters, including a letter and a number.</small>
-        <div className="row" style={{ alignItems: 'flex-start', gap: 9 }}>
+        <div className="row" style={{ alignItems: 'flex-start', gap: 9, flexWrap: 'nowrap' }}>
           <input type="checkbox" checked={form.acceptedTerms} onChange={(e) => setForm({ ...form, acceptedTerms: e.target.checked })} required aria-label="Agree to Terms and Conditions" style={{ width: 18, minHeight: 18, marginTop: 3 }} />
           <span>{t('agreeTerms')} (<Link to="/terms" target="_blank" rel="noreferrer">{t('terms')}</Link>)</span>
         </div>

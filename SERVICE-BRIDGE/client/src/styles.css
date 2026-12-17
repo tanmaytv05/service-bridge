@@ -411,11 +411,15 @@ h3, .card p { margin-top: 0; }
   .hero { margin-top: 16px; border-radius: 22px; }
 }
 @media (max-width: 480px) {
-  .nav { gap: 6px; padding: 10px 12px; min-height: 64px; }
-  .nav .row { justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
-  .brand { gap: 6px; }
-  .brand-mark { width: 34px; height: 34px; }
-  .brand-name { font-size: 16px; }
+  .nav { gap: 4px; padding: 8px 10px; min-height: 58px; }
+  .nav .row { justify-content: flex-end; gap: 4px; flex-wrap: nowrap; }
+  .nav .row > a:not(.btn) { padding: 6px 6px; font-size: 12.5px; white-space: nowrap; }
+  .nav .btn { padding: 6px 10px; min-height: 36px; font-size: 12.5px; white-space: nowrap; }
+  .nav .nav-menu-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; }
+  .nav .nav-lang-select { max-width: 78px !important; height: 36px !important; min-height: 36px !important; font-size: 12px !important; padding: 0 4px !important; }
+  .brand { gap: 5px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand-name { font-size: 15px; }
   .auth-intro, .auth-shell-register .auth-intro { min-height: 300px; }
   .auth-points { grid-template-columns: 1fr; }
   .row { gap: 8px; }
