@@ -14,7 +14,10 @@ export default function AdminSos() {
   const [filter, setFilter] = useState('active');
   const [notes, setNotes] = useState({});
   const [busyId, setBusyId] = useState('');
+  const [expandedIds, setExpandedIds] = useState({});
   const [msg, setMsg] = useState('');
+
+  const toggleExpanded = (id) => setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const load = () => {
     api.get('/admin/sos')
@@ -93,6 +96,39 @@ export default function AdminSos() {
           const gpsLng = latest.lng ?? req.location?.coordinates?.[0] ?? null;
           const proLive = b.proLiveLocation;
           const isResolved = Boolean(b.sosResolvedAt);
+          const isExpanded = !isResolved || Boolean(expandedIds[b._id]);
+
+          if (isResolved && !isExpanded) {
+            return (
+              <button
+                key={b._id}
+                type="button"
+                className="item"
+                onClick={() => toggleExpanded(b._id)}
+                style={{
+                  borderLeft: '5px solid var(--g)',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  textAlign: 'left',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <span className="pill" style={{ background: '#E6F4EE', color: '#165B43', fontWeight: 700 }}>
+                    {t('resolved').toUpperCase()}
+                  </span>
+                  <strong>{tCat(req.category, req.category || 'Service')}</strong>
+                  <small style={{ color: 'var(--mut)' }}>
+                    {cust.name || '—'} → {proUser.name || '—'} · {pro.city || cust.city || '—'} · {new Date(b.sosResolvedAt).toLocaleString('en-IN')}
+                  </small>
+                </div>
+                <span style={{ color: 'var(--g)', fontWeight: 700, fontSize: 13 }}>{t('viewDown')}</span>
+              </button>
+            );
+          }
 
           return (
             <section
@@ -124,7 +160,19 @@ export default function AdminSos() {
                     {latest.triggeredAt ? new Date(latest.triggeredAt).toLocaleString('en-IN') : '—'} · {t('status')}: <strong>{b.status}</strong> · {alerts.length}
                   </small>
                 </div>
-                <span className="pill">{pro.city || cust.city || '—'}</span>
+                <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                  <span className="pill">{pro.city || cust.city || '—'}</span>
+                  {isResolved && (
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={() => toggleExpanded(b._id)}
+                      style={{ minHeight: 32, padding: '4px 10px', fontSize: 12 }}
+                    >
+                      {t('close')} ↑
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid">
