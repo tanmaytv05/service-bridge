@@ -649,6 +649,8 @@ const DICT = {
     muteSpeaker: 'Mute speaker',
     unmuteSpeaker: 'Unmute speaker (click to hear audio)',
     endCallTitle: 'End call',
+    resendOtp: 'Resend OTP',
+    resendOtpIn: 'Resend OTP in',
   },
 };
 

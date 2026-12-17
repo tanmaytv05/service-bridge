@@ -644,4 +644,6 @@ export default {
     muteSpeaker: 'स्पीकर म्यूट करें',
     unmuteSpeaker: 'स्पीकर अनम्यूट करें',
     endCallTitle: 'कॉल समाप्त करें',
+    resendOtp: 'OTP फिर से भेजें',
+    resendOtpIn: 'OTP फिर से भेजें:',
 };

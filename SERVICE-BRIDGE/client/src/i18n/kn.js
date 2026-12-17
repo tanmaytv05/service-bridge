@@ -644,4 +644,6 @@ export default {
     muteSpeaker: 'ಸ್ಪೀಕರ್ ಮ್ಯೂಟ್ ಮಾಡಿ',
     unmuteSpeaker: 'ಸ್ಪೀಕರ್ ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಿ',
     endCallTitle: 'ಕರೆ ಮುಗಿಸಿ',
+    resendOtp: 'OTP ಮತ್ತೆ ಕಳುಹಿಸಿ',
+    resendOtpIn: 'OTP ಮತ್ತೆ ಕಳುಹಿಸಲು:',
 };

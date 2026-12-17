@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useLang } from '../i18n/LanguageContext.jsx';
@@ -77,6 +77,21 @@ export default function Login({ portal = 'customer' }) {
   const [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [wrongOtpOnce, setWrongOtpOnce] = useState(false);
+  const [resendSec, setResendSec] = useState(0);
+
+  useEffect(() => {
+    if (resendSec <= 0) return undefined;
+    const id = setTimeout(() => setResendSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [resendSec]);
+
+  const startResendAfterWrongOtp = () => {
+    if (!wrongOtpOnce) {
+      setWrongOtpOnce(true);
+      setResendSec(60);
+    }
+  };
 
   const trimmed = identifier.trim();
   const isPhoneInput = /^\d+$/.test(trimmed);
@@ -88,8 +103,44 @@ export default function Login({ portal = 'customer' }) {
     setOtpSent(false);
     setResetOtpSent(false);
     setOtp('');
+    setWrongOtpOnce(false);
+    setResendSec(0);
     setInfo('');
     setError('');
+  }
+
+  async function handleResendOtp() {
+    if (busy || resendSec > 0) return;
+    setError('');
+    setInfo('');
+    setBusy(true);
+    try {
+      if (resetMode && resetOtpSent) {
+        const r = await api.post('/auth/forgot-password', { email: trimmed });
+        const d = r.data.data;
+        setOtp('');
+        setWrongOtpOnce(false);
+        if (d.delivery === 'email') setInfo('Reset OTP resent to your email address.');
+        else { setInfo('Reset OTP resent. Check your notification.'); showOtpPopup(d.devOtp); }
+      } else if (isPhoneInput && otpSent) {
+        const data = await requestLoginOtp(trimmed, portal);
+        setOtp('');
+        setWrongOtpOnce(false);
+        if (data.delivery === 'sms') setInfo('OTP resent via SMS to your mobile number.');
+        else if (data.delivery === 'email') setInfo('OTP resent to your registered email address.');
+        else { setInfo('OTP resent. Check your notification.'); showOtpPopup(data.devOtp); }
+      } else if (otpSent) {
+        const data = await login({ email: trimmed, password, portal });
+        setOtp('');
+        setWrongOtpOnce(false);
+        setInfo(data.delivery === 'email' ? 'OTP resent to your email address.' : 'OTP resent. Check your notification.');
+        if (data.devOtp) showOtpPopup(data.devOtp);
+      }
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSubmit(e) {
@@ -121,6 +172,7 @@ export default function Login({ portal = 'customer' }) {
           setInfo(r.data.message || 'Password updated. You can now log in.');
         }
       } catch (err) {
+        if (resetOtpSent) startResendAfterWrongOtp();
         setError(errorText(err));
       } finally {
         setBusy(false);
@@ -147,6 +199,7 @@ export default function Login({ portal = 'customer' }) {
           nav(dashboardPath(u.role));
         }
       } catch (err) {
+        if (otpSent) startResendAfterWrongOtp();
         setError(errorText(err));
       } finally {
         setBusy(false);
@@ -171,6 +224,7 @@ export default function Login({ portal = 'customer' }) {
         nav(dashboardPath(u.role));
       }
     } catch (err) {
+      if (otpSent) startResendAfterWrongOtp();
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -242,17 +296,30 @@ export default function Login({ portal = 'customer' }) {
           </>
         )}
         {(otpSent || resetOtpSent) && (
-          <label>{isPhoneInput && !resetMode ? t('smsOtp6') : t('emailOtp6')}
-            <input
-              inputMode="numeric"
-              maxLength={6}
-              pattern="[0-9]{6}"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              autoComplete="one-time-code"
-              required
-            />
-          </label>
+          <div style={{ display: 'grid', gap: 6 }}>
+            <label>{isPhoneInput && !resetMode ? t('smsOtp6') : t('emailOtp6')}
+              <input
+                inputMode="numeric"
+                maxLength={6}
+                pattern="[0-9]{6}"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                autoComplete="one-time-code"
+                required
+              />
+            </label>
+            {wrongOtpOnce && (
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={busy || resendSec > 0}
+                onClick={handleResendOtp}
+                style={{ justifySelf: 'start', minHeight: 34, padding: '4px 12px', fontSize: 13 }}
+              >
+                {resendSec > 0 ? `${t('resendOtpIn')} ${resendSec}s` : t('resendOtp')}
+              </button>
+            )}
+          </div>
         )}
         {resetMode && resetOtpSent && (
           <label>{t('newPassword')}

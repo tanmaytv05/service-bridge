@@ -98,7 +98,14 @@ function BookingCard({ b, role, reload }) {
   const [photoLoading, setPhotoLoading] = useState(false);
   const [liveLoc, setLiveLoc] = useState(b.proLiveLocation || null);
   const [sharingGps, setSharingGps] = useState(false);
+  const [otpResendSec, setOtpResendSec] = useState(0);
   const kind = STEP[b.status];
+
+  useEffect(() => {
+    if (otpResendSec <= 0) return undefined;
+    const id = setTimeout(() => setOtpResendSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [otpResendSec]);
 
   useEffect(() => {
     setLiveLoc(b.proLiveLocation || null);
@@ -144,6 +151,7 @@ function BookingCard({ b, role, reload }) {
   };
   const generate = async () => {
     const r = await act(() => api.post(`/otp/${b._id}/${kind}/generate`));
+    if (r?.data?.success) setOtpResendSec(60);
     if (r?.data?.data?.otp) {
       setOtp(r.data.data.otp);
       showOtpPopup(r.data.data.otp);
@@ -235,7 +243,15 @@ function BookingCard({ b, role, reload }) {
           </small>
         </div>
       )}
-      {role === 'customer' && kind && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <button className="btn" onClick={generate}>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}</button>}
+      {role === 'customer' && kind && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && (
+        <button className="btn" disabled={otpResendSec > 0} onClick={generate}>
+          {otpResendSec > 0
+            ? `${t('resendOtpIn')} ${otpResendSec}s`
+            : otp
+              ? t('resendOtp')
+              : (kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp'))}
+        </button>
+      )}
       {role === 'customer' && otp && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <div><span style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{otp}</span><br /><small>Valid for 10 minutes. Share it only with the professional at your door.</small></div>}
       {role === 'customer' && b.status === 'IN_PROGRESS' && !(b.sosAlerts?.length > 0 && !b.sosResolvedAt) && <small>Work in progress.</small>}
 
