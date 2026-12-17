@@ -51,7 +51,7 @@ The application also includes administrator workflows for professional review, s
 
 - Scoped strictly to their assigned district/city (`managedDistrict`) via backend RBAC.
 - Review pending professional applicants, inspect Aadhaar/document checks, request document updates, conduct live WebRTC video interviews, approve/reject/suspend applicants, add verified professionals directly in their district, and view the district-scoped **Customers** directory.
-- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), and manage district **SOS Emergency Alerts** (`/admin/sos`) with a 5-second Red Alert siren, 1-tap calling, exact GPS links, and **Mark Resolved** tracking.
+- View district professionals on an interactive Leaflet Service Map (`/admin/map`), communicate via 1-on-1, Checkpoint multi-select, or Broadcast messaging (`/messages`), and manage district **SOS Emergency Alerts** (`/admin/sos`) with a 5-second Red Alert siren, 1-tap calling, exact GPS links, **Mark Resolved** tracking, and collapsible single-line rows for resolved alerts.
 - Cannot remove/delete professionals, appoint/remove District Managers, or access platform-wide categories, commissions, payments, payouts, or analytics.
 
 ### Super Administrator (`/internal/admin/login`)
@@ -64,7 +64,7 @@ The application also includes administrator workflows for professional review, s
 ### Platform behavior
 
 - **Portal Isolation & Single-Device Sessions:** Public `/login` exposes only Customer (`/login/customer`) and Professional (`/login/professional`) portals; internal portals (`/internal/manager/login`, `/internal/admin/login`) are hidden from public navigation and enforced on the backend (`HTTP 403` on cross-portal login). Every login generates a fresh `sessionTokenId` (`sid`) in the JWT so signing in on a new device automatically invalidates older sessions (`HTTP 401`), and password reset rotates `sid`.
-- **Booking & OTP Security:** Booking lifecycle state changes use HMAC-SHA256 OTPs verified with `timingSafeEqual` for arrival and completion. OTPs expire after five minutes, are limited to three generations per step, have a one-minute request cooldown, and allow a bounded number of verification attempts. Extra-part decisions use atomic `$elemMatch` updates.
+- **Booking & OTP Security:** Booking lifecycle state changes use HMAC-SHA256 OTPs verified with `timingSafeEqual` for arrival and completion. OTPs expire after five minutes, are limited to three generations per step, have a one-minute request cooldown (with a 60-second **Resend OTP** countdown UI on login/reset after wrong OTP entry and on booking OTP generation), and allow a bounded number of verification attempts. Extra-part decisions use atomic `$elemMatch` updates.
 - Razorpay order creation (reusing open orders only when amounts match), signature verification, webhook processing, commission snapshots, payment records, refund decisions, and an explicit demo-mode fallback (`POST /api/payments/demo-complete` when `DEMO_OTP_ECHO=true`) are implemented.
 - In-app notifications, 5-second Web Audio Red Alert SOS sirens for Admin/Managers, optional Web Push subscriptions, automated 24h/2h upcoming-booking reminders (IST), audit records for administrative actions, and WebRTC signalling (`vv:join`, `vv:media`, `vv:leave`) for verification sessions are included.
 - Full client-side internationalization (`LanguageContext`) supporting English, Kannada, and Hindi.
