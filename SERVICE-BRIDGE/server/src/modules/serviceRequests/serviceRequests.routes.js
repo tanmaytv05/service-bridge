@@ -9,6 +9,7 @@ import { ServiceRequest } from './serviceRequest.model.js';
 import { ServiceCategory } from '../categories/category.model.js';
 import { Professional } from '../professionals/professional.model.js';
 import { Quotation } from '../quotations/quotation.model.js';
+import { notify } from '../notifications/notify.js';
 
 const SERVICE_CITIES = [
   { name: 'Shivamogga', lat: 13.9299, lng: 75.5681 },
@@ -69,6 +70,40 @@ router.post('/', authorize('customer'), validate(createSchema), asyncHandler(asy
     throw new ApiError(400, 'ServiceBridge is not yet available in your area. Currently, we only operate in Shivamogga, Davangere, Hubli, and Bengaluru.');
   }
   const item = await ServiceRequest.create({ ...rest, city: matchedCity, customerId: req.user._id, location: { type: 'Point', coordinates: [lng, lat] } });
+
+  // Notify approved, non-offline professionals within 15 km immediately (in-app + Web Push)
+  try {
+    const nearbyPros = await Professional.find({
+      status: 'approved',
+      availability: { $ne: 'offline' },
+      categories: rest.category,
+      location: {
+        $nearSphere: {
+          $geometry: { type: 'Point', coordinates: [lng, lat] },
+          $maxDistance: 15000,
+        },
+      },
+    })
+      .select('userId location')
+      .limit(50);
+
+    const urgencyTag = rest.urgency !== 'normal' ? `[${rest.urgency.toUpperCase()}] ` : '';
+    await Promise.all(
+      nearbyPros.map((pro) => {
+        const distKm = pro.location?.coordinates ? haversineKm(pro.location.coordinates, [lng, lat]) : null;
+        const distText = distKm != null ? `${distKm} km away · ` : '';
+        return notify(pro.userId, {
+          type: 'request',
+          title: `${urgencyTag}New ${rest.category} request nearby`,
+          body: `${distText}${rest.preferredDate} ${rest.preferredTime} · Tap to send your quotation.`,
+          link: '/professional/requests',
+        });
+      })
+    );
+  } catch (err) {
+    console.error('Nearby pro notification failed:', err.message);
+  }
+
   res.status(201).json({ success: true, data: { item } });
 }));
 
