@@ -282,19 +282,23 @@ export const decide = asyncHandler(async (req, res) => {
 });
 
 export const listSosAlerts = asyncHandler(async (req, res) => {
-  let items = await Booking.find({ 'sosAlerts.0': { $exists: true } })
+  const query = { 'sosAlerts.0': { $exists: true } };
+  if (req.user.role === 'district_manager') {
+    const mine = String(req.user.managedDistrict || '').trim();
+    if (!mine) throw new ApiError(403, 'No district assigned to your manager account');
+    const districtPros = await Professional.find({
+      city: new RegExp(`^${mine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    }).select('_id');
+    query.professionalId = { $in: districtPros.map((p) => p._id) };
+  }
+
+  const items = await Booking.find(query)
     .populate('customerId', 'name phone email city')
     .populate('sosResolvedBy', 'name role')
     .populate({ path: 'professionalId', select: 'city categories userId', populate: { path: 'userId', select: 'name phone email' } })
     .populate('requestId', 'category description address preferredDate preferredTime location')
     .sort({ sosResolvedAt: 1, updatedAt: -1 })
     .limit(50);
-
-  if (req.user.role === 'district_manager') {
-    const mine = String(req.user.managedDistrict || '').trim().toLowerCase();
-    if (!mine) throw new ApiError(403, 'No district assigned to your manager account');
-    items = items.filter((b) => String(b.professionalId?.city || '').trim().toLowerCase() === mine);
-  }
 
   res.json({ success: true, data: { items } });
 });

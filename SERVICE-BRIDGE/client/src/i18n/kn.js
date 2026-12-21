@@ -627,7 +627,6 @@ export default {
     bookingsLabel: 'ಬುಕಿಂಗ್‌ಗಳು',
     paymentsLabel: 'ಪಾವತಿಗಳು',
     reviewsLabel: 'ವಿಮರ್ಶೆಗಳು',
-    demoTestPay: 'ಡೆಮೊ ಟೆಸ್ಟ್ ಪಾವತಿ',
     paymentLabel: 'ಪಾವತಿ',
     reviewedBadge: 'ವಿಮರ್ಶಿಸಲಾಗಿದೆ',
     micOn: 'ಮೈಕ್ ಆನ್',

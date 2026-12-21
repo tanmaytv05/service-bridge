@@ -67,7 +67,7 @@ export default function MapView({ center, centerLabel, items = [] }) {
       mapRef.current = null;
       map.remove();
     };
-  }, [center?.lat, center?.lng, items, isTouch]);
+  }, [center?.lat, center?.lng, resolvedCenterLabel, items, isTouch, t]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -627,7 +627,6 @@ export default {
     bookingsLabel: 'बुकिंग',
     paymentsLabel: 'भुगतान',
     reviewsLabel: 'समीक्षाएं',
-    demoTestPay: 'डेमो टेस्ट भुगतान',
     paymentLabel: 'भुगतान',
     reviewedBadge: 'समीक्षित',
     micOn: 'माइक चालू',

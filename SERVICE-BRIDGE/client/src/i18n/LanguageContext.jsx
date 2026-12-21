@@ -632,7 +632,6 @@ const DICT = {
     bookingsLabel: 'Bookings',
     paymentsLabel: 'Payments',
     reviewsLabel: 'Reviews',
-    demoTestPay: 'Demo Test Pay',
     paymentLabel: 'Payment',
     reviewedBadge: 'Reviewed',
     micOn: 'Mic On',
