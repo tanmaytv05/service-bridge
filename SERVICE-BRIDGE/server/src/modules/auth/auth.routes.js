@@ -296,6 +296,21 @@ router.post('/reset-password', authLimiter, validate(resetPasswordSchema), async
   res.json({ success: true, message: 'Password reset successful. You can now log in with your new password.' });
 }));
 
+router.get('/session', asyncHandler(async (req, res) => {
+  const bearer = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : null;
+  const token = req.cookies?.token || bearer;
+  if (!token) return res.json({ success: true, data: { user: null } });
+  try {
+    const payload = jwt.verify(token, env.jwtSecret);
+    const user = await User.findById(payload.id);
+    if (!user || user.status !== 'active' || (user.sessionTokenId && payload.sid !== user.sessionTokenId)) {
+      return res.json({ success: true, data: { user: null } });
+    }
+    return res.json({ success: true, data: { user: publicUser(user) } });
+  } catch {
+    return res.json({ success: true, data: { user: null } });
+  }
+}));
 router.get('/me', protect, (req, res) => res.json({ success: true, data: { user: publicUser(req.user) } }));
 router.post('/logout', (req, res) => {
   res.clearCookie('token', { httpOnly: true, sameSite: isProd ? 'none' : 'lax', secure: isProd, path: '/' });

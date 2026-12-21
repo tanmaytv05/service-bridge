@@ -10,7 +10,14 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/auth/me').then((r) => setUser(r.data.data.user)).catch(() => { setToken(null); setUser(null); }).finally(() => setLoading(false));
+    api.get('/auth/session')
+      .then((r) => {
+        const u = r.data?.data?.user || null;
+        if (!u) setToken(null);
+        setUser(u);
+      })
+      .catch(() => { setToken(null); setUser(null); })
+      .finally(() => setLoading(false));
     const onExpired = (e) => {
       setToken(null);
       setUser(null);
