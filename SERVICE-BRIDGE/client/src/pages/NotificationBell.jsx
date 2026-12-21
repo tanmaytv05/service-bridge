@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { socket } from '../socket.js';
@@ -12,6 +12,11 @@ export default function NotificationBell() {
   const [n, setN] = useState(0);
   const [toast, setToast] = useState(null);
   const [askPush, setAskPush] = useState(false);
+  const roleRef = useRef(user?.role);
+
+  useEffect(() => {
+    roleRef.current = user?.role;
+  }, [user?.role]);
 
   useEffect(() => {
     initSosAudioUnlock();
@@ -21,7 +26,7 @@ export default function NotificationBell() {
     let timer;
     const onNotif = (payload = {}) => {
       const isSos = String(payload.title || '').toUpperCase().includes('SOS');
-      if (isSos && (user?.role === 'admin' || user?.role === 'district_manager')) {
+      if (isSos && (roleRef.current === 'admin' || roleRef.current === 'district_manager')) {
         playSosAlertSound();
       }
       setN((x) => x + 1);

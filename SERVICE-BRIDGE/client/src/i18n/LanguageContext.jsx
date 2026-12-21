@@ -651,6 +651,16 @@ const DICT = {
     endCallTitle: 'End call',
     resendOtp: 'Resend OTP',
     resendOtpIn: 'Resend OTP in',
+    customer: 'Customer',
+    professional: 'Professional',
+    approved: 'Approved',
+    underReview: 'Under review',
+    suspended: 'Suspended',
+    serviceCategory: 'Service Category',
+    phone: 'Phone',
+    serviceAreas: 'Areas',
+    serviceAddress: 'Service Address',
+    notes: 'Resolution note (optional)',
   },
 };
 
