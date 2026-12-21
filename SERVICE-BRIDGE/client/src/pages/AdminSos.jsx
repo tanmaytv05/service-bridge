@@ -153,6 +153,9 @@ export default function AdminSos() {
                   >
                     {isResolved ? t('resolved').toUpperCase() : `SOS · ${latest.reason || t('sosEmergency')}`}
                   </span>
+                  <span className="pill" style={{ marginLeft: 8 }}>
+                    {latest.triggeredByRole === 'professional' ? t('triggeredByPro') : t('triggeredByCust')}
+                  </span>
                   <h2 style={{ margin: '8px 0 2px', fontSize: 18 }}>
                     {tCat(req.category, req.category || 'Service')}
                   </h2>

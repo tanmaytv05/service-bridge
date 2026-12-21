@@ -213,13 +213,22 @@ const sosSchema = z.object({
   lng: z.coerce.number().min(-180).max(180).optional(),
 });
 
-router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler(async (req, res) => {
+router.post('/:id/sos', authorize('customer', 'professional'), validate(sosSchema), asyncHandler(async (req, res) => {
+  const isPro = req.user.role === 'professional';
+  let filter = { _id: req.params.id, customerId: req.user._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } };
+  if (isPro) {
+    const pro = await Professional.findOne({ userId: req.user._id }).select('_id');
+    if (!pro) throw new ApiError(404, 'Professional profile not found');
+    filter = { _id: req.params.id, professionalId: pro._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } };
+  }
+
   const booking = await Booking.findOneAndUpdate(
-    { _id: req.params.id, customerId: req.user._id, status: { $in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } },
+    filter,
     {
       $push: {
         sosAlerts: {
           reason: req.body.reason,
+          triggeredByRole: req.user.role,
           lat: req.body.lat ?? null,
           lng: req.body.lng ?? null,
           triggeredAt: new Date(),
@@ -228,9 +237,13 @@ router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler
       $unset: { sosResolvedAt: 1, sosResolvedBy: 1, sosResolutionNote: 1 },
     },
     { returnDocument: 'after' }
-  ).populate({ path: 'professionalId', select: 'userId city', populate: { path: 'userId', select: 'name phone' } });
+  )
+    .populate('customerId', 'name phone')
+    .populate({ path: 'professionalId', select: 'userId city', populate: { path: 'userId', select: 'name phone' } });
   if (!booking) throw new ApiError(404, 'Active booking not found');
 
+  const custName = booking.customerId?.name || 'Customer';
+  const custPhone = booking.customerId?.phone || '';
   const proName = booking.professionalId?.userId?.name || 'Professional';
   const proPhone = booking.professionalId?.userId?.phone || '';
   const proCity = booking.professionalId?.city || '';
@@ -242,16 +255,29 @@ router.post('/:id/sos', authorize('customer'), validate(sosSchema), asyncHandler
       ...(proCity ? [{ role: 'district_manager', managedDistrict: new RegExp(`^${String(proCity).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }] : []),
     ],
   }).select('_id');
-  await Promise.all(
-    admins.map((a) =>
+  const alertBody = isPro
+    ? `Technician ${proName} (${proPhone}) triggered SOS (${req.body.reason}) on booking for ${custName} (${custPhone}).${gpsText}`
+    : `Customer ${custName} (${custPhone}) triggered SOS (${req.body.reason}) for booking with ${proName} (${proPhone}).${gpsText}`;
+  await Promise.all([
+    ...admins.map((a) =>
       notify(a._id, {
         type: 'complaint',
         title: 'SOS EMERGENCY ALERT',
-        body: `Customer ${req.user.name} triggered SOS (${req.body.reason}) for booking with ${proName} (${proPhone}).${gpsText}`,
+        body: alertBody,
         link: '/admin/sos',
       })
-    )
-  );
+    ),
+    ...(isPro && booking.customerId?._id
+      ? [
+          notify(booking.customerId._id, {
+            type: 'booking',
+            title: 'Technician reported an emergency',
+            body: `${proName} reported: ${req.body.reason}. Admin & District Manager have been alerted.`,
+            link: '/bookings',
+          }),
+        ]
+      : []),
+  ]);
   res.status(201).json({ success: true, data: { alertCount: booking.sosAlerts.length } });
 }));
 

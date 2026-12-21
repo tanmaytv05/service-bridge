@@ -22,6 +22,7 @@ const schema = new mongoose.Schema(
     sosAlerts: [
       {
         reason: { type: String, trim: true, maxlength: 200 },
+        triggeredByRole: { type: String, enum: ['customer', 'professional'], default: 'customer' },
         lat: { type: Number, default: null },
         lng: { type: Number, default: null },
         triggeredAt: { type: Date, default: Date.now },

@@ -220,16 +220,19 @@ function BookingCard({ b, role, reload }) {
             </a>
           </div>
         )}
-        <SosPanel booking={b} reload={reload} setMsg={setMsg} />
+        <SosPanel booking={b} role={role} reload={reload} setMsg={setMsg} />
       </>}
       {role === 'professional' && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && (
-        <button
-          type="button"
-          className={sharingGps ? 'btn' : 'btn ghost'}
-          onClick={() => setSharingGps((v) => !v)}
-        >
-          {sharingGps ? t('stopLiveGps') : t('shareLiveGps')}
-        </button>
+        <>
+          <button
+            type="button"
+            className={sharingGps ? 'btn' : 'btn ghost'}
+            onClick={() => setSharingGps((v) => !v)}
+          >
+            {sharingGps ? t('stopLiveGps') : t('shareLiveGps')}
+          </button>
+          <SosPanel booking={b} role={role} reload={reload} setMsg={setMsg} />
+        </>
       )}
       {role === 'customer' && b.status === 'CONFIRMED' && !b.sosAlerts?.length && <small>When the professional arrives, check that it is the person you booked, then share the arrival OTP.</small>}
       {b.sosAlerts?.length > 0 && !b.sosResolvedAt && (

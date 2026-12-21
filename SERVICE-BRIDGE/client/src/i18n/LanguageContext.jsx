@@ -660,6 +660,13 @@ const DICT = {
     serviceAreas: 'Areas',
     serviceAddress: 'Service Address',
     notes: 'Resolution note (optional)',
+    sosProBtn: 'SOS / Accident or Safety Alert',
+    sosProPanelTitle: 'Technician Emergency & Accident SOS',
+    sosProPanelDesc: 'If you met with a road accident, medical emergency, or feel unsafe at the customer location, alert Admin, 108 Ambulance, or 112 Police immediately.',
+    sosAccident: 'Road accident / medical emergency on the way',
+    callAmbulance108: 'Call Ambulance 108',
+    triggeredByCust: 'Triggered by Customer',
+    triggeredByPro: 'Triggered by Technician',
   },
 };
 
