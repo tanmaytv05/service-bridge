@@ -43,20 +43,28 @@ router.get('/items', authorize('admin'), asyncHandler(async (req, res) => {
   res.json({ success: true, data: { items } });
 }));
 
+const AC_SLUGS = ['ac-repair', 'ac-install-and-repair'];
+async function resolveCategoryBySlug(slug) {
+  const candidates = AC_SLUGS.includes(slug) ? AC_SLUGS : [slug];
+  return ServiceCategory.findOne({ slug: { $in: candidates } });
+}
+
 router.post('/items', authorize('admin'), validate(itemCreateSchema), asyncHandler(async (req, res) => {
-  const cat = await ServiceCategory.findOne({ slug: req.body.categorySlug });
+  const cat = await resolveCategoryBySlug(req.body.categorySlug);
   if (!cat) throw new ApiError(400, 'Selected service category does not exist');
-  const item = await ServiceItem.create(req.body);
+  const item = await ServiceItem.create({ ...req.body, categorySlug: cat.slug });
   await AuditLog.create({ adminId: req.user._id, action: 'service_item_create', targetType: 'ServiceItem', targetId: item._id });
   res.status(201).json({ success: true, data: { item } });
 }));
 
 router.patch('/items/:itemId', authorize('admin'), validate(itemUpdateSchema), asyncHandler(async (req, res) => {
-  if (req.body.categorySlug) {
-    const cat = await ServiceCategory.findOne({ slug: req.body.categorySlug });
+  const update = { ...req.body };
+  if (update.categorySlug) {
+    const cat = await resolveCategoryBySlug(update.categorySlug);
     if (!cat) throw new ApiError(400, 'Selected service category does not exist');
+    update.categorySlug = cat.slug;
   }
-  const item = await ServiceItem.findByIdAndUpdate(req.params.itemId, req.body, { returnDocument: 'after', runValidators: true });
+  const item = await ServiceItem.findByIdAndUpdate(req.params.itemId, update, { returnDocument: 'after', runValidators: true });
   if (!item) throw new ApiError(404, 'Service item not found');
   await AuditLog.create({ adminId: req.user._id, action: 'service_item_update', targetType: 'ServiceItem', targetId: item._id });
   res.json({ success: true, data: { item } });

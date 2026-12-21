@@ -242,9 +242,16 @@ export default function AdminCategories() {
                       <div className="row" style={{ gap: 10 }}>
                         <label style={{ flex: 1, minWidth: 150, margin: 0 }}>Category
                           <select
-                            value={item.categorySlug}
+                            value={
+                              items.some((c) => c.slug === item.categorySlug)
+                                ? item.categorySlug
+                                : (items.find((c) => ['ac-repair', 'ac-install-and-repair'].includes(c.slug) && ['ac-repair', 'ac-install-and-repair'].includes(item.categorySlug))?.slug || item.categorySlug)
+                            }
                             onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, categorySlug: e.target.value } : x))}
                           >
+                            {!items.some((c) => c.slug === item.categorySlug || (['ac-repair', 'ac-install-and-repair'].includes(c.slug) && ['ac-repair', 'ac-install-and-repair'].includes(item.categorySlug))) && (
+                              <option value={item.categorySlug}>{item.categorySlug}</option>
+                            )}
                             {items.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                           </select>
                         </label>
